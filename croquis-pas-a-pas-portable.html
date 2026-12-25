@@ -1,0 +1,4517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Croquis — Apprendre à dessiner étape par étape</title>
+  <meta
+    name="description"
+    content="Transformez n’importe quelle photo d’objet, d’animal ou de personnage de BD en étapes de dessin simples grâce à l’IA (Google Gemini ou OpenAI)."
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F1C18'/%3E%3Cpath d='M9 23h14M18.5 8.5l5 5L13 24l-5 1 1-5 9.5-11.5z' fill='none' stroke='%23FAF6F0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+/* Atelier Croquis — Feuille de style principale (Carnet de dessin franco-belge) */
+
+:root {
+  --paper-bg: #faf6f0;
+  --paper-sheet: #ffffff;
+  --paper-soft: #f3ede3;
+  --paper-border: #e6ddd0;
+  --paper-border-strong: #d4c7b4;
+
+  --ink: #1f1c18;
+  --ink-soft: #433d35;
+  --graphite: #6a6157;
+  --muted: #8a7f72;
+
+  --accent: #c24d2c;
+  --accent-hover: #a73e20;
+  --accent-soft: #f9ebe6;
+
+  --guide-blue: #2563eb;
+  --guide-blue-soft: #eff6ff;
+  --stroke-red: #dc2626;
+  --stroke-red-soft: #fef2f2;
+
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --err: #b91c1c;
+  --err-soft: #fee2e2;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --shadow-sm: 0 1px 2px rgba(31, 28, 24, 0.05), 0 1px 4px rgba(31, 28, 24, 0.04);
+  --shadow-md: 0 6px 20px rgba(31, 28, 24, 0.07), 0 1px 3px rgba(31, 28, 24, 0.05);
+  --shadow-lg: 0 18px 48px rgba(31, 28, 24, 0.16);
+
+  --font-display: Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Roman', serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --max-w: 1360px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(rgba(138, 127, 114, 0.07) 1px, transparent 0),
+    radial-gradient(rgba(194, 77, 44, 0.03) 1px, transparent 0);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==================== En-tête ==================== */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(250, 246, 240, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--paper-border);
+}
+
+.header-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.brand-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--graphite);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* ==================== Boutons ==================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-sheet);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease, box-shadow 140ms ease;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--paper-soft);
+  border-color: #bfa98e;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible,
+.chip-btn:focus-visible,
+.step-thumb:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(194, 77, 44, 0.25);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-ink {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.btn-ink:hover:not(:disabled) {
+  background: #35302a;
+  border-color: #35302a;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--graphite);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--paper-soft);
+  color: var(--ink);
+  border-color: transparent;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  border-color: #e4b5b5;
+  color: var(--err);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--err-soft);
+  border-color: #d68d8d;
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 6px 11px;
+  font-size: 0.8125rem;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.btn-api {
+  position: relative;
+}
+
+.api-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d97706;
+  flex-shrink: 0;
+}
+
+.api-dot.is-ready {
+  background: #16a34a;
+}
+
+/* ==================== Mise en page principale ==================== */
+.workspace {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* ==================== Panneau latéral ==================== */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel {
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.panel-title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Zone d'import */
+.drop-zone {
+  position: relative;
+  border: 2px dashed var(--paper-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  padding: 18px 14px;
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.drop-zone.is-dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.drop-icon {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.drop-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.drop-hint {
+  margin: 4px 0 12px;
+  font-size: 0.78rem;
+  color: var(--graphite);
+}
+
+.upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.photo-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+}
+
+.photo-preview[hidden] {
+  display: none;
+}
+
+.photo-thumb-wrap {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--paper-border);
+}
+
+.photo-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.photo-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.photo-name {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-dims {
+  margin: 2px 0 8px;
+  font-size: 0.75rem;
+  color: var(--graphite);
+}
+
+.photo-meta-actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* Paramètres de génération */
+.settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--paper-soft);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--paper-border);
+  gap: 2px;
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--graphite);
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  min-height: 34px;
+}
+
+.seg-btn:hover {
+  color: var(--ink);
+}
+
+.seg-btn.is-active {
+  background: var(--paper-sheet);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.color-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.swatch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-sheet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.swatch-btn.is-active {
+  border-color: var(--ink);
+  background: var(--paper-bg);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.swatch-dot.is-red {
+  background: var(--stroke-red);
+}
+
+.swatch-dot.is-blue {
+  background: var(--guide-blue);
+}
+
+/* Action & progression */
+.generate-area {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.api-callout {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: #78350f;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.api-callout[hidden] {
+  display: none;
+}
+
+.api-callout-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #92400e;
+  font-weight: 700;
+  text-decoration: underline;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.progress-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+}
+
+.progress-box[hidden] {
+  display: none;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--paper-border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 260ms ease;
+}
+
+.progress-detail {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--graphite);
+}
+
+.status-banner {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  border: 1px solid transparent;
+}
+
+.status-banner[hidden] {
+  display: none;
+}
+
+.status-banner.is-error {
+  background: var(--err-soft);
+  border-color: #f3c1c1;
+  color: var(--err);
+}
+
+.status-banner.is-success {
+  background: var(--ok-soft);
+  border-color: #bbf7d0;
+  color: var(--ok);
+}
+
+.status-banner.is-info {
+  background: var(--guide-blue-soft);
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+/* Exemples rapides */
+.demo-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--paper-border);
+  background: var(--paper-bg);
+  text-align: center;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.demo-card:hover {
+  border-color: var(--paper-border-strong);
+  background: var(--paper-sheet);
+}
+
+.demo-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.demo-card img {
+  width: 68px;
+  height: 68px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--paper-border);
+  object-fit: contain;
+}
+
+.demo-card-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.demo-card-sub {
+  font-size: 0.72rem;
+  color: var(--graphite);
+}
+
+/* ==================== Zone Atelier ==================== */
+.studio {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.studio-top {
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.subject-info {
+  min-width: 220px;
+  flex: 1;
+}
+
+.subject-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.subject-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.mode-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--paper-soft);
+  color: var(--ink-soft);
+  border: 1px solid var(--paper-border);
+}
+
+.mode-tag.is-ai {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: #bbf7d0;
+}
+
+.proportion-tip {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--graphite);
+  line-height: 1.45;
+}
+
+.studio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.view-switch {
+  display: inline-flex;
+  background: var(--paper-soft);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--paper-border);
+}
+
+.view-switch .seg-btn {
+  padding: 6px 12px;
+}
+
+/* ==================== Barre de vignettes ==================== */
+.step-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.step-thumb {
+  flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--paper-border);
+  background: var(--paper-sheet);
+  text-align: left;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+}
+
+.step-thumb:hover {
+  border-color: var(--paper-border-strong);
+  transform: translateY(-1px);
+}
+
+.step-thumb.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(194, 77, 44, 0.18);
+}
+
+.step-thumb-canvas {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid #ece5da;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.step-thumb-canvas img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.step-thumb-placeholder {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+  padding: 6px;
+}
+
+.step-thumb-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.step-thumb.is-active .step-thumb-badge {
+  background: var(--accent);
+}
+
+.step-thumb-title {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ==================== Scène de croquis ==================== */
+.step-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.step-view[hidden],
+.sheet-view[hidden] {
+  display: none;
+}
+
+.stage-card {
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-md);
+}
+
+.stage-controls-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--paper-soft);
+}
+
+.assist-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.toggle-pill.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.opacity-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--graphite);
+}
+
+.opacity-control input[type='range'] {
+  width: 96px;
+  accent-color: var(--accent);
+}
+
+.grid-select {
+  min-height: 34px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-sheet);
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.stage-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(250px, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.sketch-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sketch-stage {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  background: #ffffff;
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px rgba(230, 221, 208, 0.4), 0 4px 14px rgba(31, 28, 24, 0.05);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.sketch-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.overlay-img {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.28) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+
+.grid-overlay.is-4x4 {
+  background-size: 25% 25%;
+}
+
+.grid-overlay.is-visible {
+  opacity: 1;
+}
+
+.stage-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(255, 255, 255, 0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.stage-loader[hidden] {
+  display: none;
+}
+
+.spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--paper-border);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stage-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.step-counter {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--graphite);
+  padding-top: 2px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-line {
+  width: 20px;
+  height: 3px;
+  border-radius: 999px;
+}
+
+.legend-line.is-prev {
+  background: #6b7280;
+}
+
+.legend-line.is-new-red {
+  background: var(--stroke-red);
+}
+
+.legend-line.is-new-blue {
+  background: var(--guide-blue);
+}
+
+.legend-line.is-ink {
+  background: #111827;
+}
+
+/* ==================== Carte pédagogique de l'étape ==================== */
+.step-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.phase-label {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: var(--paper-soft);
+  color: var(--ink-soft);
+}
+
+.phase-label.is-construction {
+  background: var(--guide-blue-soft);
+  color: var(--guide-blue);
+}
+
+.phase-label.is-silhouette,
+.phase-label.is-structure,
+.phase-label.is-details {
+  background: var(--stroke-red-soft);
+  color: var(--stroke-red);
+}
+
+.phase-label.is-final {
+  background: #f0eee9;
+  color: var(--ink);
+}
+
+.step-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.step-instruction {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.elements-box {
+  padding-top: 10px;
+  border-top: 1px solid var(--paper-soft);
+}
+
+.elements-title {
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.element-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.element-tag {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.tip-box {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: #fdf8ee;
+  border: 1px solid #eadec6;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: #5c4b2c;
+}
+
+.tip-box strong {
+  color: #46371c;
+}
+
+.regen-box {
+  padding-top: 12px;
+  border-top: 1px solid var(--paper-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.regen-box[hidden] {
+  display: none;
+}
+
+.text-input,
+.select-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-sheet);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.text-input::placeholder {
+  color: var(--muted);
+}
+
+.ref-mini-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+}
+
+.ref-mini-card img {
+  width: 54px;
+  height: 54px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--paper-border);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ref-mini-caption {
+  font-size: 0.76rem;
+  color: var(--graphite);
+  line-height: 1.35;
+}
+
+.ref-mini-caption strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+/* ==================== Vue Planche ==================== */
+.sheet-card {
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sheet-tile {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sheet-tile:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.sheet-tile-img {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #fff;
+  border-bottom: 1px solid var(--paper-border);
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}
+
+.sheet-tile-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sheet-tile-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sheet-tile-num.is-ref {
+  background: var(--accent);
+}
+
+.sheet-tile-body {
+  padding: 10px 12px 12px;
+}
+
+.sheet-tile-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sheet-tile-text {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--graphite);
+  line-height: 1.4;
+}
+
+/* ==================== Modale API ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(31, 28, 24, 0.48);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 520px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 22px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.modal-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--graphite);
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--graphite);
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  background: var(--paper-soft);
+  color: var(--ink);
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.provider-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.provider-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-bg);
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.provider-card strong {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.provider-card span {
+  font-size: 0.74rem;
+  color: var(--graphite);
+}
+
+.provider-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input-row .text-input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.help-text {
+  margin: 5px 0 0;
+  font-size: 0.76rem;
+  color: var(--graphite);
+  line-height: 1.4;
+}
+
+.model-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.custom-model-wrap {
+  margin-top: 6px;
+}
+
+.custom-model-wrap[hidden] {
+  display: none;
+}
+
+.modal-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--paper-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Toast discret */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* ==================== Responsive ==================== */
+@media (max-width: 1120px) {
+  .stage-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sheet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    padding: 14px;
+    gap: 16px;
+  }
+
+  .header-inner {
+    padding: 10px 14px;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .brand-text h1 {
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .btn,
+  .seg-btn,
+  .swatch-btn,
+  .toggle-pill,
+  .text-input,
+  .select-input {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .header-actions .btn-label-hide-sm {
+    display: none;
+  }
+
+  .studio-top {
+    padding: 14px;
+  }
+
+  .stage-card,
+  .sheet-card,
+  .panel {
+    padding: 14px;
+  }
+
+  .sheet-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .model-row,
+  .provider-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-toolbar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .stage-nav-bar {
+    gap: 6px;
+  }
+
+  .stage-nav-bar .btn {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  .step-counter {
+    font-size: 0.8rem;
+  }
+}
+
+/* ==================== Impression de la planche ==================== */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .app-header,
+  .sidebar,
+  .studio-toolbar,
+  .step-strip,
+  .step-view,
+  .modal-backdrop,
+  .toast {
+    display: none !important;
+  }
+
+  .workspace {
+    display: block !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .studio-top {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0 10mm !important;
+    border-bottom: 1px solid #d4c7b4 !important;
+    border-radius: 0 !important;
+  }
+
+  .sheet-view {
+    display: block !important;
+  }
+
+  .sheet-card {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 6mm 0 0 !important;
+  }
+
+  .sheet-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6mm !important;
+  }
+
+  .sheet-tile {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #fff !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Atelier Croquis</h1>
+          <p class="brand-subtitle">Transformez une photo en étapes simples pour apprendre à dessiner</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="open-api-btn" type="button" class="btn btn-api">
+          <span id="api-dot" class="api-dot" aria-hidden="true"></span>
+          <span id="api-btn-label">Configurer l’API</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ==================== Panneau gauche : Import & Réglages ==================== -->
+    <aside class="sidebar" aria-label="Importation et paramètres de génération">
+      <section class="panel" aria-labelledby="import-heading">
+        <h2 id="import-heading" class="panel-title">1. Votre modèle photo</h2>
+
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="region" aria-label="Déposer une photo ici">
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="m21 15-5-5L5 21" />
+            </svg>
+          </div>
+          <p class="drop-title">Glissez une image ici</p>
+          <p class="drop-hint">Personnage BD, animal ou objet (JPG, PNG, WebP)</p>
+          <div class="upload-actions">
+            <button id="pick-file-btn" type="button" class="btn btn-sm btn-ink">Choisir une photo</button>
+            <button id="pick-camera-btn" type="button" class="btn btn-sm">Prendre une photo</button>
+          </div>
+          <input id="file-input" type="file" accept="image/*" hidden />
+          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
+        </div>
+
+        <div id="photo-preview" class="photo-preview" hidden>
+          <div class="photo-thumb-wrap">
+            <img id="photo-preview-img" alt="Aperçu de la photo importée" />
+          </div>
+          <div class="photo-meta">
+            <p id="photo-preview-name" class="photo-name">photo.jpg</p>
+            <p id="photo-preview-dims" class="photo-dims">—</p>
+            <div class="photo-meta-actions">
+              <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
+              <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div>
+            <span class="panel-label">Nombre d’étapes</span>
+            <div id="steps-count-group" class="segmented" role="group" aria-label="Nombre d’étapes">
+              <button type="button" class="seg-btn" data-steps="4">4</button>
+              <button type="button" class="seg-btn is-active" data-steps="5">5</button>
+              <button type="button" class="seg-btn" data-steps="6">6</button>
+              <button type="button" class="seg-btn" data-steps="8">8</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="panel-label">Niveau</span>
+            <div id="difficulty-group" class="segmented" role="group" aria-label="Niveau de difficulté">
+              <button type="button" class="seg-btn is-active" data-difficulty="beginner">Débutant</button>
+              <button type="button" class="seg-btn" data-difficulty="intermediate">Intermédiaire</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="panel-label">Couleur des nouveaux traits</span>
+            <div id="highlight-group" class="color-choice" role="group" aria-label="Couleur des nouveaux traits">
+              <button type="button" class="swatch-btn is-active" data-color="red">
+                <span class="swatch-dot is-red" aria-hidden="true"></span>
+                Rouge carmin
+              </button>
+              <button type="button" class="swatch-btn" data-color="blue">
+                <span class="swatch-dot is-blue" aria-hidden="true"></span>
+                Bleu crayon
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="generate-area">
+          <div id="api-callout" class="api-callout" hidden>
+            <span>Clé API requise pour vos photos.</span>
+            <button id="callout-api-btn" type="button" class="api-callout-link">Configurer</button>
+          </div>
+
+          <button id="generate-btn" type="button" class="btn btn-primary btn-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+            </svg>
+            Générer les étapes avec l’IA
+          </button>
+
+          <button id="cancel-btn" type="button" class="btn btn-danger-outline btn-full" hidden>
+            Annuler la génération
+          </button>
+
+          <div id="progress-box" class="progress-box" hidden aria-live="polite">
+            <div class="progress-header">
+              <span id="progress-title">Préparation…</span>
+              <span id="progress-percent">0 %</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <p id="progress-detail" class="progress-detail"></p>
+          </div>
+
+          <div id="status-banner" class="status-banner" hidden role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="demos-heading">
+        <h2 id="demos-heading" class="panel-title">Essayer les exemples</h2>
+        <div id="demo-list" class="demo-list">
+          <!-- Peuplé par app.js -->
+        </div>
+      </section>
+    </aside>
+
+    <!-- ==================== Zone droite : Atelier ==================== -->
+    <section class="studio" aria-label="Atelier de dessin étape par étape">
+      <div class="studio-top">
+        <div class="subject-info">
+          <div class="subject-heading-row">
+            <h2 id="subject-title" class="subject-title">—</h2>
+            <span id="mode-tag" class="mode-tag">Mode Démo</span>
+          </div>
+          <p id="proportion-tip" class="proportion-tip"></p>
+        </div>
+
+        <div class="studio-toolbar">
+          <div class="view-switch" role="tablist" aria-label="Mode d’affichage">
+            <button id="tab-step" type="button" class="seg-btn is-active" role="tab" aria-selected="true">Vue Étape</button>
+            <button id="tab-sheet" type="button" class="seg-btn" role="tab" aria-selected="false">Vue Planche</button>
+          </div>
+          <button id="download-step-btn" type="button" class="btn btn-sm" title="Télécharger l’étape affichée en PNG">
+            Étape PNG
+          </button>
+          <button id="export-sheet-btn" type="button" class="btn btn-sm btn-ink" title="Télécharger toute la planche récapitulative en PNG">
+            Planche PNG
+          </button>
+          <button id="print-btn" type="button" class="btn btn-sm" title="Imprimer la planche complète">
+            Imprimer
+          </button>
+        </div>
+      </div>
+
+      <!-- Vignettes cliquables -->
+      <nav id="step-strip" class="step-strip" aria-label="Navigation des étapes"></nav>
+
+      <!-- Vue Étape interactive -->
+      <div id="step-view" class="step-view">
+        <div class="stage-card">
+          <div class="stage-controls-top">
+            <div class="assist-group">
+              <button id="toggle-grid-btn" type="button" class="toggle-pill" aria-pressed="false">
+                Grille
+              </button>
+              <select id="grid-size-select" class="grid-select" aria-label="Densité de la grille" hidden>
+                <option value="3">3 × 3</option>
+                <option value="4">4 × 4</option>
+              </select>
+
+              <button id="toggle-overlay-btn" type="button" class="toggle-pill" aria-pressed="false">
+                Calque photo
+              </button>
+              <label id="overlay-opacity-wrap" class="opacity-control" hidden>
+                <span>Opacité</span>
+                <input id="overlay-opacity" type="range" min="0" max="70" value="35" />
+                <span id="overlay-opacity-val">35 %</span>
+              </label>
+            </div>
+            <span id="step-phase-inline" class="phase-label">Construction</span>
+          </div>
+
+          <div class="stage-layout">
+            <div class="sketch-stage-wrap">
+              <div id="sketch-stage" class="sketch-stage">
+                <img id="stage-img" class="sketch-img" alt="Dessin de l’étape courante" />
+                <img id="overlay-img" class="overlay-img" alt="" aria-hidden="true" />
+                <div id="grid-overlay" class="grid-overlay" aria-hidden="true"></div>
+                <div id="stage-loader" class="stage-loader" hidden>
+                  <div class="spinner" aria-hidden="true"></div>
+                  <span id="stage-loader-text">Dessin en cours…</span>
+                </div>
+              </div>
+
+              <div class="stage-nav-bar">
+                <button id="prev-step-btn" type="button" class="btn">← Précédent</button>
+                <span id="step-counter" class="step-counter">Étape 1 / 5</span>
+                <button id="next-step-btn" type="button" class="btn btn-ink">Suivant →</button>
+              </div>
+
+              <div id="legend-row" class="legend-row"></div>
+            </div>
+
+            <div class="step-details">
+              <span id="step-phase-badge" class="phase-label">Étape 1</span>
+              <h3 id="step-heading" class="step-heading">—</h3>
+              <p id="step-instruction" class="step-instruction"></p>
+
+              <div id="elements-box" class="elements-box">
+                <p class="elements-title">À tracer à cette étape</p>
+                <div id="element-tags" class="element-tags"></div>
+              </div>
+
+              <div id="tip-box" class="tip-box">
+                <strong>Astuce :</strong> <span id="step-tip"></span>
+              </div>
+
+              <div id="regen-box" class="regen-box" hidden>
+                <label for="regen-note" class="panel-label">Ajuster cette étape (facultatif)</label>
+                <input
+                  id="regen-note"
+                  type="text"
+                  class="text-input"
+                  placeholder="Ex. traits plus simples, moustache plus grande…"
+                />
+                <button id="regen-step-btn" type="button" class="btn btn-sm">Régénérer cette étape</button>
+              </div>
+
+              <div class="ref-mini-card">
+                <img id="ref-mini-img" alt="Modèle de référence" />
+                <div class="ref-mini-caption">
+                  <strong>Modèle de référence</strong>
+                  Astuce : utilisez « Calque photo » ou les flèches ← / → du clavier.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vue Planche récapitulative -->
+      <div id="sheet-view" class="sheet-view" hidden>
+        <div class="sheet-card">
+          <div id="sheet-grid" class="sheet-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== Modale de configuration API ==================== -->
+  <div id="api-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="api-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="api-modal-title">Configurer l’API IA</h2>
+          <p class="modal-subtitle">Choisissez Google Gemini ou OpenAI pour décomposer vos propres photos.</p>
+        </div>
+        <button id="close-api-btn" type="button" class="modal-close" aria-label="Fermer la fenêtre">×</button>
+      </div>
+
+      <div class="form-stack">
+        <div>
+          <span class="panel-label">Fournisseur IA</span>
+          <div class="provider-grid">
+            <button type="button" class="provider-card is-active" data-provider="gemini">
+              <strong>Google Gemini</strong>
+              <span>Nano Banana 2.1 / 3 + Flash</span>
+            </button>
+            <button type="button" class="provider-card" data-provider="openai">
+              <strong>OpenAI</strong>
+              <span>GPT Image 2.6 + GPT-5 mini</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="api-key-input" class="panel-label">Clé API <span id="api-provider-name">Google Gemini</span></label>
+          <div class="input-row">
+            <input
+              id="api-key-input"
+              type="password"
+              class="text-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="AIza..."
+            />
+            <button id="toggle-key-vis-btn" type="button" class="btn btn-sm">Afficher</button>
+          </div>
+          <p class="help-text">
+            Votre clé reste enregistrée uniquement dans votre navigateur (<code>localStorage</code>) et n’est envoyée qu’à
+            <span id="api-endpoint-hint">Google Gemini</span>.
+            <a id="api-key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Obtenir une clé →</a>
+          </p>
+        </div>
+
+        <div class="model-row">
+          <div>
+            <label for="vision-model-select" class="panel-label">Modèle d’analyse (Vision)</label>
+            <select id="vision-model-select" class="select-input"></select>
+            <div id="vision-custom-wrap" class="custom-model-wrap" hidden>
+              <input id="vision-model-custom" type="text" class="text-input" placeholder="ID du modèle personnalisé" />
+            </div>
+          </div>
+
+          <div>
+            <label for="image-model-select" class="panel-label">Modèle de dessin (Image)</label>
+            <select id="image-model-select" class="select-input"></select>
+            <div id="image-custom-wrap" class="custom-model-wrap" hidden>
+              <input id="image-model-custom" type="text" class="text-input" placeholder="ID du modèle personnalisé" />
+            </div>
+          </div>
+        </div>
+
+        <div id="api-test-status" class="status-banner" hidden role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="clear-api-btn" type="button" class="btn btn-sm btn-danger-outline">Effacer la clé</button>
+        <div class="modal-footer-right">
+          <button id="test-api-btn" type="button" class="btn btn-sm">Tester la clé</button>
+          <button id="save-api-btn" type="button" class="btn btn-primary btn-sm">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+  <script>
+/* Exemples vectoriels intégrés — Atelier Croquis
+ * Toutes les étapes d'un même sujet partagent le même viewBox (0 0 600 600)
+ * afin que la superposition photo et la grille de proportions s'alignent exactement.
+ */
+(function () {
+  'use strict';
+
+  function svgToDataUrl(inner) {
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">' +
+      '<rect width="600" height="600" fill="#FFFFFF"/>' +
+      inner +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* =========================================================================
+   * DÉMO 1 : Guerrier Gaulois (style bande dessinée)
+   * ========================================================================= */
+  var G_CONSTRUCTION = function (stroke, opacity) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="3" stroke-linecap="round" opacity="' + opacity + '">' +
+      // Casque (dôme)
+      '<ellipse cx="300" cy="180" rx="88" ry="60" stroke-dasharray="9 7"/>' +
+      // Tête (ovale principal)
+      '<ellipse cx="300" cy="240" rx="76" ry="74" stroke-dasharray="9 7"/>' +
+      // Axes du visage
+      '<line x1="300" y1="108" x2="300" y2="322" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '<line x1="212" y1="226" x2="388" y2="226" stroke-width="2" stroke-dasharray="5 6"/>' +
+      // Torse
+      '<ellipse cx="300" cy="378" rx="68" ry="76" stroke-dasharray="9 7"/>' +
+      // Bras (guides simples)
+      '<ellipse cx="216" cy="382" rx="22" ry="52" transform="rotate(14 216 382)" stroke-dasharray="8 6"/>' +
+      '<ellipse cx="384" cy="382" rx="22" ry="52" transform="rotate(-14 384 382)" stroke-dasharray="8 6"/>' +
+      // Mains
+      '<circle cx="198" cy="436" r="16" stroke-dasharray="7 6"/>' +
+      '<circle cx="402" cy="436" r="16" stroke-dasharray="7 6"/>' +
+      // Jambes
+      '<rect x="256" y="454" width="30" height="72" rx="14" stroke-dasharray="8 6"/>' +
+      '<rect x="314" y="454" width="30" height="72" rx="14" stroke-dasharray="8 6"/>' +
+      // Pieds
+      '<ellipse cx="258" cy="536" rx="26" ry="12" stroke-dasharray="7 6"/>' +
+      '<ellipse cx="342" cy="536" rx="26" ry="12" stroke-dasharray="7 6"/>' +
+      '</g>'
+    );
+  };
+
+  var G_SILHOUETTE = function (stroke, width) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Dôme du casque + rebord
+      '<path d="M 218 196 C 216 128, 384 128, 382 196"/>' +
+      '<path d="M 208 198 Q 300 182 392 198 Q 396 212 384 214 Q 300 198 216 214 Q 204 212 208 198 Z"/>' +
+      // Contour du visage + oreilles
+      '<path d="M 224 212 C 210 212, 206 244, 224 248"/>' +
+      '<path d="M 376 212 C 390 212, 394 244, 376 248"/>' +
+      '<path d="M 224 214 C 220 278, 250 314, 300 314 C 350 314, 380 278, 376 214"/>' +
+      // Buste / tunique
+      '<path d="M 244 316 C 228 326, 208 358, 198 418 C 214 422, 224 418, 232 414 L 236 376 L 232 448 C 272 460, 328 460, 368 448 L 364 376 L 368 414 C 376 418, 386 422, 402 418 C 392 358, 372 326, 356 316 Q 300 330 244 316 Z"/>' +
+      // Jambes / braies
+      '<path d="M 250 454 L 248 514 Q 268 522 288 514 L 292 470 Q 300 468 308 470 L 312 514 Q 332 522 352 514 L 350 454"/>' +
+      // Chaussures
+      '<path d="M 284 516 L 284 536 Q 260 546 232 542 Q 224 534 242 524 L 254 516"/>' +
+      '<path d="M 316 516 L 316 536 Q 340 546 368 542 Q 376 534 358 524 L 346 516"/>' +
+      '</g>'
+    );
+  };
+
+  var G_STRUCTURE = function (stroke, width) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Ailes du casque
+      '<path d="M 224 166 C 194 148, 162 118, 142 98 C 148 122, 162 140, 174 148 C 154 142, 144 134, 140 130 C 146 154, 166 172, 186 174 C 170 174, 162 170, 158 168 C 170 188, 198 194, 224 186"/>' +
+      '<path d="M 376 166 C 406 148, 438 118, 458 98 C 452 122, 438 140, 426 148 C 446 142, 456 134, 460 130 C 454 154, 434 172, 414 174 C 430 174, 438 170, 442 168 C 430 188, 402 194, 376 186"/>' +
+      // Gros nez rond
+      '<path d="M 276 232 C 254 238, 250 268, 274 274 C 288 278, 312 278, 326 274 C 350 268, 346 238, 324 232"/>' +
+      // Grande moustache gauloise tombante
+      '<path d="M 278 273 C 254 272, 232 292, 232 316 C 248 310, 260 302, 270 296 C 266 308, 266 318, 270 324 C 282 312, 294 298, 300 288 C 306 298, 318 312, 330 324 C 334 318, 334 308, 330 296 C 340 302, 352 310, 368 316 C 368 292, 346 272, 322 273"/>' +
+      '</g>'
+    );
+  };
+
+  var G_DETAILS = function (stroke, width) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Yeux expressifs
+      '<ellipse cx="272" cy="224" rx="14" ry="18"/>' +
+      '<ellipse cx="328" cy="224" rx="14" ry="18"/>' +
+      '<circle cx="276" cy="226" r="5" fill="' + stroke + '"/>' +
+      '<circle cx="324" cy="226" r="5" fill="' + stroke + '"/>' +
+      // Sourcils
+      '<path d="M 254 202 Q 272 194 288 202"/>' +
+      '<path d="M 312 202 Q 328 194 346 202"/>' +
+      // Mèches blondes sur les tempes
+      '<path d="M 226 216 Q 214 234 222 252"/>' +
+      '<path d="M 374 216 Q 386 234 378 252"/>' +
+      // Ceinture large + grosse boucle ronde
+      '<path d="M 234 402 Q 300 416 366 402"/>' +
+      '<path d="M 232 426 Q 300 440 368 426"/>' +
+      '<rect x="280" y="400" width="40" height="32" rx="10" fill="#FFFFFF"/>' +
+      '<circle cx="300" cy="416" r="7"/>' +
+      // Gourde accrochée sur la hanche
+      '<path d="M 366 414 Q 386 420 390 444 Q 386 472 366 472 Q 350 470 352 446"/>' +
+      '<path d="M 362 414 L 366 402 L 376 404 L 372 416"/>' +
+      // Mains / poings simples
+      '<path d="M 196 418 C 182 422, 180 444, 196 448 C 212 452, 220 436, 218 422"/>' +
+      '<path d="M 404 418 C 418 422, 420 444, 404 448 C 388 452, 380 436, 382 422"/>' +
+      // Lignes des braies + plis de la tunique
+      '<line x1="274" y1="464" x2="270" y2="514"/>' +
+      '<line x1="326" y1="464" x2="330" y2="514"/>' +
+      // Détail plumes des ailes
+      '<path d="M 218 172 L 168 134"/>' +
+      '<path d="M 214 180 L 176 164"/>' +
+      '<path d="M 382 172 L 432 134"/>' +
+      '<path d="M 386 180 L 424 164"/>' +
+      // Rivet central du casque
+      '<line x1="300" y1="142" x2="300" y2="188"/>' +
+      '</g>'
+    );
+  };
+
+  var G_REFERENCE =
+    // Ombre douce au sol
+    '<ellipse cx="300" cy="548" rx="92" ry="14" fill="#EFE8DC"/>' +
+    // Ailes blanches
+    '<path d="M 224 166 C 194 148, 162 118, 142 98 C 148 122, 162 140, 174 148 C 154 142, 144 134, 140 130 C 146 154, 166 172, 186 174 C 170 174, 162 170, 158 168 C 170 188, 198 194, 224 186 Z" fill="#FFFFFF" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M 376 166 C 406 148, 438 118, 458 98 C 452 122, 438 140, 426 148 C 446 142, 456 134, 460 130 C 454 154, 434 172, 414 174 C 430 174, 438 170, 442 168 C 430 188, 402 194, 376 186 Z" fill="#FFFFFF" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Chaussures brunes
+    '<path d="M 284 514 L 284 536 Q 260 546 232 542 Q 224 534 242 524 L 254 514 Z" fill="#8B4A2B" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M 316 514 L 316 536 Q 340 546 368 542 Q 376 534 358 524 L 346 514 Z" fill="#8B4A2B" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Braies rouges
+    '<path d="M 250 450 L 248 514 Q 268 522 288 514 L 292 470 Q 300 468 308 470 L 312 514 Q 332 522 352 514 L 350 450 Z" fill="#DC2626" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Bras (peau)
+    '<path d="M 224 334 L 198 418 L 222 422 L 244 356 Z" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M 376 334 L 402 418 L 378 422 L 356 356 Z" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Mains
+    '<circle cx="201" cy="434" r="16" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4"/>' +
+    '<circle cx="399" cy="434" r="16" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4"/>' +
+    // Tunique noire
+    '<path d="M 244 316 C 228 326, 214 348, 206 376 L 236 378 L 232 448 C 272 460, 328 460, 368 448 L 364 378 L 394 376 C 386 348, 372 326, 356 316 Q 300 330 244 316 Z" fill="#2A2725" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Gourde
+    '<path d="M 366 414 Q 386 420 390 444 Q 386 472 366 472 Q 350 470 352 446 Z" fill="#D9A86C" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Ceinture verte + boucle dorée
+    '<path d="M 234 402 Q 300 416 366 402 L 368 426 Q 300 440 232 426 Z" fill="#2E7D32" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    '<rect x="280" y="400" width="40" height="32" rx="10" fill="#FACC15" stroke="#1F1C18" stroke-width="4"/>' +
+    '<circle cx="300" cy="416" r="7" fill="#D97706" stroke="#1F1C18" stroke-width="3"/>' +
+    // Visage & oreilles
+    '<circle cx="218" cy="230" r="14" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4"/>' +
+    '<circle cx="382" cy="230" r="14" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4"/>' +
+    '<path d="M 224 214 C 220 278, 250 314, 300 314 C 350 314, 380 278, 376 214 Z" fill="#FBD3B3" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Mèches blondes
+    '<path d="M 226 216 Q 212 234 224 252 Q 230 238 232 216 Z" fill="#FACC15" stroke="#1F1C18" stroke-width="3"/>' +
+    '<path d="M 374 216 Q 388 234 376 252 Q 370 238 368 216 Z" fill="#FACC15" stroke="#1F1C18" stroke-width="3"/>' +
+    // Casque gris métal
+    '<path d="M 218 196 C 216 128, 384 128, 382 196 Z" fill="#9CA3AF" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M 254 176 C 266 156, 286 150, 300 150" fill="none" stroke="#E5E7EB" stroke-width="8" stroke-linecap="round"/>' +
+    '<path d="M 208 198 Q 300 182 392 198 Q 396 212 384 214 Q 300 198 216 214 Q 204 212 208 198 Z" fill="#D1D5DB" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    '<line x1="300" y1="142" x2="300" y2="188" stroke="#4B5563" stroke-width="3" stroke-linecap="round"/>' +
+    // Yeux
+    '<ellipse cx="272" cy="224" rx="14" ry="18" fill="#FFFFFF" stroke="#1F1C18" stroke-width="3.5"/>' +
+    '<ellipse cx="328" cy="224" rx="14" ry="18" fill="#FFFFFF" stroke="#1F1C18" stroke-width="3.5"/>' +
+    '<circle cx="276" cy="226" r="5" fill="#1F1C18"/>' +
+    '<circle cx="324" cy="226" r="5" fill="#1F1C18"/>' +
+    '<path d="M 254 202 Q 272 194 288 202" fill="none" stroke="#1F1C18" stroke-width="3.5" stroke-linecap="round"/>' +
+    '<path d="M 312 202 Q 328 194 346 202" fill="none" stroke="#1F1C18" stroke-width="3.5" stroke-linecap="round"/>' +
+    // Moustache blonde
+    '<path d="M 278 273 C 254 272, 232 292, 232 316 C 248 310, 260 302, 270 296 C 266 308, 266 318, 270 324 C 282 312, 294 298, 300 288 C 306 298, 318 312, 330 324 C 334 318, 334 308, 330 296 C 340 302, 352 310, 368 316 C 368 292, 346 272, 322 273 Z" fill="#FACC15" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Nez rond
+    '<path d="M 276 232 C 254 238, 250 268, 274 274 C 288 278, 312 278, 326 274 C 350 268, 346 238, 324 232 Z" fill="#F7BFA0" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>';
+
+  /* =========================================================================
+   * DÉMO 2 : Chat assis
+   * ========================================================================= */
+  var C_CONSTRUCTION = function (stroke, opacity) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="3" stroke-linecap="round" opacity="' + opacity + '">' +
+      // Tête ronde
+      '<circle cx="290" cy="204" r="82" stroke-dasharray="9 7"/>' +
+      // Axes du visage
+      '<line x1="290" y1="112" x2="290" y2="300" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '<line x1="196" y1="208" x2="384" y2="208" stroke-width="2" stroke-dasharray="5 6"/>' +
+      // Corps en poire / ovale
+      '<ellipse cx="290" cy="396" rx="102" ry="120" stroke-dasharray="9 7"/>' +
+      // Oreilles (triangles guides)
+      '<path d="M 222 152 L 210 92 L 266 132" stroke-dasharray="8 6"/>' +
+      '<path d="M 358 152 L 370 92 L 314 132" stroke-dasharray="8 6"/>' +
+      // Base de la queue
+      '<path d="M 378 486 C 460 478, 498 408, 464 342 C 450 316, 424 316, 422 338" stroke-dasharray="8 6"/>' +
+      '</g>'
+    );
+  };
+
+  var C_SILHOUETTE = function (stroke, width) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Oreilles et crâne
+      '<path d="M 222 162 C 216 138, 210 108, 214 92 C 228 96, 250 112, 266 128 Q 290 122 314 128 C 330 112, 352 96, 366 92 C 370 108, 364 138, 358 162"/>' +
+      // Joues
+      '<path d="M 222 162 C 198 194, 204 252, 240 278"/>' +
+      '<path d="M 358 162 C 382 194, 376 252, 340 278"/>' +
+      // Contour du corps assis
+      '<path d="M 240 278 C 196 322, 178 406, 198 484 C 204 510, 224 518, 252 518 L 328 518 C 356 518, 376 510, 382 484 C 402 406, 384 322, 340 278"/>' +
+      // Queue enroulée épaisse
+      '<path d="M 378 498 C 468 490, 514 414, 476 340 C 464 316, 434 318, 432 340 C 430 356, 444 360, 452 356 C 474 404, 440 458, 384 468"/>' +
+      '</g>'
+    );
+  };
+
+  var C_STRUCTURE = function (stroke, width) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Intérieur des oreilles
+      '<path d="M 228 148 C 224 130, 222 114, 224 108 C 234 112, 246 122, 256 134"/>' +
+      '<path d="M 352 148 C 356 130, 358 114, 356 108 C 346 112, 334 122, 324 134"/>' +
+      // Collier doux
+      '<path d="M 238 278 Q 290 302 342 278"/>' +
+      // Pattes avant posées côte à côte
+      '<path d="M 254 366 L 246 498 C 232 498, 228 516, 248 518 L 274 518 C 288 518, 286 498, 276 494 L 284 388"/>' +
+      '<path d="M 326 366 L 334 498 C 348 498, 352 516, 332 518 L 306 518 C 292 518, 294 498, 304 494 L 296 388"/>' +
+      // Plastron en fourrure
+      '<path d="M 262 308 Q 274 344 290 356 Q 306 344 318 308"/>' +
+      '</g>'
+    );
+  };
+
+  var C_DETAILS = function (stroke, width) {
+    return (
+      '<g fill="none" stroke="' + stroke + '" stroke-width="' + width + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Yeux en amande
+      '<ellipse cx="256" cy="202" rx="16" ry="18"/>' +
+      '<ellipse cx="324" cy="202" rx="16" ry="18"/>' +
+      '<ellipse cx="256" cy="204" rx="7" ry="11" fill="' + stroke + '"/>' +
+      '<ellipse cx="324" cy="204" rx="7" ry="11" fill="' + stroke + '"/>' +
+      '<circle cx="252" cy="198" r="4" fill="#FFFFFF" stroke="none"/>' +
+      '<circle cx="320" cy="198" r="4" fill="#FFFFFF" stroke="none"/>' +
+      // Truffe en triangle arrondi
+      '<path d="M 280 228 Q 290 222 300 228 Q 296 240 290 242 Q 284 240 280 228 Z" fill="' + stroke + '"/>' +
+      // Bouche en « w »
+      '<path d="M 290 242 L 290 249"/>' +
+      '<path d="M 290 249 Q 278 262 266 250"/>' +
+      '<path d="M 290 249 Q 302 262 314 250"/>' +
+      // Moustaches
+      '<path d="M 232 232 L 176 220"/>' +
+      '<path d="M 230 244 L 172 246"/>' +
+      '<path d="M 234 254 L 182 270"/>' +
+      '<path d="M 348 232 L 404 220"/>' +
+      '<path d="M 350 244 L 408 246"/>' +
+      '<path d="M 346 254 L 398 270"/>' +
+      // Petites griffes / orteils
+      '<line x1="252" y1="504" x2="252" y2="516"/>' +
+      '<line x1="266" y1="504" x2="266" y2="516"/>' +
+      '<line x1="314" y1="504" x2="314" y2="516"/>' +
+      '<line x1="328" y1="504" x2="328" y2="516"/>' +
+      // Rayures tigrées front + flancs + queue
+      '<path d="M 290 132 L 290 156"/>' +
+      '<path d="M 272 136 L 278 158"/>' +
+      '<path d="M 308 136 L 302 158"/>' +
+      '<path d="M 196 392 Q 214 398 228 394"/>' +
+      '<path d="M 190 420 Q 212 426 228 422"/>' +
+      '<path d="M 384 392 Q 366 398 352 394"/>' +
+      '<path d="M 390 420 Q 368 426 352 422"/>' +
+      '<path d="M 464 416 L 484 424"/>' +
+      '<path d="M 452 448 L 470 462"/>' +
+      '</g>'
+    );
+  };
+
+  var C_REFERENCE =
+    // Ombre au sol
+    '<ellipse cx="300" cy="524" rx="128" ry="16" fill="#EFE8DC"/>' +
+    // Queue
+    '<path d="M 378 498 C 468 490, 514 414, 476 340 C 464 316, 434 318, 432 340 C 430 356, 444 360, 452 356 C 474 404, 440 458, 384 468 Z" fill="#E68A47" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Corps
+    '<path d="M 240 278 C 196 322, 178 406, 198 484 C 204 510, 224 518, 252 518 L 328 518 C 356 518, 376 510, 382 484 C 402 406, 384 322, 340 278 Z" fill="#E68A47" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Ventre crème
+    '<path d="M 248 308 Q 290 364 332 308 C 334 364, 336 446, 332 516 L 248 516 C 244 446, 246 364, 248 308 Z" fill="#FFF3E0"/>' +
+    // Rayures flancs
+    '<path d="M 196 392 Q 214 398 228 394" fill="none" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M 190 420 Q 212 426 228 422" fill="none" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M 384 392 Q 366 398 352 394" fill="none" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M 390 420 Q 368 426 352 422" fill="none" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>' +
+    // Pattes avant
+    '<path d="M 254 366 L 246 498 C 232 498, 228 516, 248 518 L 274 518 C 288 518, 286 498, 276 494 L 284 388" fill="#FFF3E0" stroke="#1F1C18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M 326 366 L 334 498 C 348 498, 352 516, 332 518 L 306 518 C 292 518, 294 498, 304 494 L 296 388" fill="#FFF3E0" stroke="#1F1C18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<line x1="252" y1="504" x2="252" y2="516" stroke="#1F1C18" stroke-width="3" stroke-linecap="round"/>' +
+    '<line x1="266" y1="504" x2="266" y2="516" stroke="#1F1C18" stroke-width="3" stroke-linecap="round"/>' +
+    '<line x1="314" y1="504" x2="314" y2="516" stroke="#1F1C18" stroke-width="3" stroke-linecap="round"/>' +
+    '<line x1="328" y1="504" x2="328" y2="516" stroke="#1F1C18" stroke-width="3" stroke-linecap="round"/>' +
+    // Tête + oreilles
+    '<path d="M 222 162 C 216 138, 210 108, 214 92 C 228 96, 250 112, 266 128 Q 290 122 314 128 C 330 112, 352 96, 366 92 C 370 108, 364 138, 358 162 C 382 194, 376 252, 340 278 Q 290 300 240 278 C 204 252, 198 194, 222 162 Z" fill="#E68A47" stroke="#1F1C18" stroke-width="4" stroke-linejoin="round"/>' +
+    // Intérieur rose des oreilles
+    '<path d="M 228 148 C 224 130, 222 114, 224 108 C 234 112, 246 122, 256 134 Z" fill="#FBCFE8" stroke="#1F1C18" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M 352 148 C 356 130, 358 114, 356 108 C 346 112, 334 122, 324 134 Z" fill="#FBCFE8" stroke="#1F1C18" stroke-width="3" stroke-linejoin="round"/>' +
+    // Rayures front
+    '<path d="M 290 132 L 290 156" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M 272 136 L 278 158" stroke="#B45309" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M 308 136 L 302 158" stroke="#B45309" stroke-width="5" stroke-linecap="round"/>' +
+    // Museau crème
+    '<ellipse cx="290" cy="242" rx="42" ry="26" fill="#FFF3E0"/>' +
+    // Yeux verts
+    '<ellipse cx="256" cy="202" rx="16" ry="18" fill="#86EFAC" stroke="#1F1C18" stroke-width="3.5"/>' +
+    '<ellipse cx="324" cy="202" rx="16" ry="18" fill="#86EFAC" stroke="#1F1C18" stroke-width="3.5"/>' +
+    '<ellipse cx="256" cy="204" rx="7" ry="11" fill="#1F1C18"/>' +
+    '<ellipse cx="324" cy="204" rx="7" ry="11" fill="#1F1C18"/>' +
+    '<circle cx="252" cy="198" r="4" fill="#FFFFFF"/>' +
+    '<circle cx="320" cy="198" r="4" fill="#FFFFFF"/>' +
+    // Truffe rose et bouche
+    '<path d="M 280 228 Q 290 222 300 228 Q 296 240 290 242 Q 284 240 280 228 Z" fill="#F472B6" stroke="#1F1C18" stroke-width="2.5"/>' +
+    '<path d="M 290 242 L 290 249 M 290 249 Q 278 262 266 250 M 290 249 Q 302 262 314 250" fill="none" stroke="#1F1C18" stroke-width="3" stroke-linecap="round"/>' +
+    // Moustaches
+    '<path d="M 232 232 L 176 220 M 230 244 L 172 246 M 234 254 L 182 270 M 348 232 L 404 220 M 350 244 L 408 246 M 346 254 L 398 270" fill="none" stroke="#1F1C18" stroke-width="2.5" stroke-linecap="round"/>' +
+    // Rayures queue
+    '<path d="M 464 416 L 484 424 M 452 448 L 470 462" fill="none" stroke="#B45309" stroke-width="6" stroke-linecap="round"/>';
+
+  window.CROQUIS_DEMOS = {
+    gaulois: {
+      id: 'gaulois',
+      shortTitle: 'Guerrier Gaulois',
+      subject: 'Guerrier Gaulois (style BD)',
+      subjectCategory: 'Personnage de bande dessinée',
+      proportionTip:
+        'Un personnage BD petit et comique a une grosse tête : la hauteur tête + casque représente presque la moitié du personnage entier.',
+      referenceImage: svgToDataUrl(G_REFERENCE),
+      highlightColor: 'red',
+      steps: [
+        {
+          stepNumber: 1,
+          phase: 'construction',
+          title: 'Formes de base et axes',
+          instruction:
+            'Trace légèrement deux grands ovales superposés pour la tête et le torse, un dôme pour le casque, puis de simples tubes pour les bras et les jambes. Ajoute la croix du visage pour centrer les yeux et le nez.',
+          newElements: ['Ovale de la tête', 'Dôme du casque', 'Axes du visage', 'Torse et membres'],
+          tip: 'N’appuie pas sur le crayon ! Ces traits servent de squelette et seront gommés à la fin.',
+          imageUrl: svgToDataUrl(G_CONSTRUCTION('#2563EB', '0.95'))
+        },
+        {
+          stepNumber: 2,
+          phase: 'silhouette',
+          title: 'Silhouette extérieure',
+          instruction:
+            'En t’appuyant sur les guides bleus (maintenant estompés), dessine le contour continu du casque avec son rebord, les joues rondes, les oreilles, la tunique, les jambes et les chaussures.',
+          newElements: ['Rebord du casque', 'Contour du visage', 'Tunique et manches', 'Jambes et chaussures'],
+          tip: 'Garde les formes souples et arrondies : dans la BD franco-belge, les courbes donnent vie au personnage.',
+          imageUrl: svgToDataUrl(G_CONSTRUCTION('#CBD5E1', '0.75') + G_SILHOUETTE('#DC2626', '4.2'))
+        },
+        {
+          stepNumber: 3,
+          phase: 'structure',
+          title: 'Ailes, nez et moustache',
+          instruction:
+            'Ajoute les trois signatures visuelles du personnage : les petites ailes blanches de chaque côté du casque, le gros nez rond posé sur l’axe central et la grande moustache tombante.',
+          newElements: ['Ailes du casque', 'Gros nez rond', 'Moustache gauloise'],
+          tip: 'Dessine d’abord le nez, puis fais partir les deux courbes de la moustache juste en dessous.',
+          imageUrl: svgToDataUrl(
+            G_CONSTRUCTION('#E5E7EB', '0.55') +
+              G_SILHOUETTE('#4B5563', '3.5') +
+              G_STRUCTURE('#DC2626', '4.2')
+          )
+        },
+        {
+          stepNumber: 4,
+          phase: 'details',
+          title: 'Visage et accessoires',
+          instruction:
+            'Place les grands yeux ovales serrés au-dessus du nez, les sourcils, les mèches de cheveux, les mains fermées, la ceinture avec sa grosse boucle ronde et la gourde sur la hanche.',
+          newElements: ['Yeux et sourcils', 'Mèches latérales', 'Ceinture et boucle', 'Gourde et mains'],
+          tip: 'Rapprocher les pupilles du nez donne instantanément un regard malicieux et concentré.',
+          imageUrl: svgToDataUrl(
+            G_SILHOUETTE('#374151', '3.4') +
+              G_STRUCTURE('#374151', '3.4') +
+              G_DETAILS('#DC2626', '3.8')
+          )
+        },
+        {
+          stepNumber: 5,
+          phase: 'final',
+          title: 'Encrage final propre',
+          instruction:
+            'Repasse tous les traits définitifs au feutre noir fin en une ligne sûre et fluide, puis gomme délicatement les formes de construction. Ton dessin est prêt à être colorié !',
+          newElements: ['Trait noir définitif', 'Nettoyage des guides'],
+          tip: 'Commence par encrer le haut (casque et visage) puis descends vers les pieds pour éviter de frotter l’encre fraîche.',
+          imageUrl: svgToDataUrl(
+            G_SILHOUETTE('#111827', '4') +
+              G_STRUCTURE('#111827', '4') +
+              G_DETAILS('#111827', '3.4')
+          )
+        }
+      ]
+    },
+
+    chat: {
+      id: 'chat',
+      shortTitle: 'Chat assis',
+      subject: 'Chat assis',
+      subjectCategory: 'Animal',
+      proportionTip:
+        'La tête est un cercle presque aussi large que le haut du corps. Le corps en forme de poire mesure environ une fois et demie la hauteur de la tête.',
+      referenceImage: svgToDataUrl(C_REFERENCE),
+      highlightColor: 'red',
+      steps: [
+        {
+          stepNumber: 1,
+          phase: 'construction',
+          title: 'Cercles de base et axes',
+          instruction:
+            'Commence par un grand cercle pour la tête, un ovale plus large dessous pour le corps assis, deux triangles pour les oreilles et une courbe souple sur la droite pour guider la queue.',
+          newElements: ['Cercle de la tête', 'Ovale du corps', 'Triangles des oreilles', 'Axe de la queue'],
+          tip: 'Trace la ligne verticale au milieu de la tête : elle t’aidera à placer le museau bien symétrique.',
+          imageUrl: svgToDataUrl(C_CONSTRUCTION('#2563EB', '0.95'))
+        },
+        {
+          stepNumber: 2,
+          phase: 'silhouette',
+          title: 'Silhouette et queue enroulée',
+          instruction:
+            'Relie les formes en dessinant le contour arrondi des oreilles, des joues, du dos et de la base assise, puis épaissis la queue qui remonte en s’enroulant sur le côté.',
+          newElements: ['Contour des oreilles', 'Joues et flancs', 'Queue enroulée'],
+          tip: 'Élargis légèrement les joues sur les côtés pour obtenir une silhouette de chat douce et expressive.',
+          imageUrl: svgToDataUrl(C_CONSTRUCTION('#CBD5E1', '0.75') + C_SILHOUETTE('#DC2626', '4.2'))
+        },
+        {
+          stepNumber: 3,
+          phase: 'structure',
+          title: 'Pattes avant et plastron',
+          instruction:
+            'Ajoute l’intérieur des oreilles, la ligne du cou, le petit plastron en V sur le poitrail et les deux pattes avant verticales posées côte à côte.',
+          newElements: ['Intérieur des oreilles', 'Pattes avant', 'Plastron du poitrail'],
+          tip: 'Les pattes se resserrent très légèrement vers le sol avant de s’élargir en petits coussinets ronds.',
+          imageUrl: svgToDataUrl(
+            C_CONSTRUCTION('#E5E7EB', '0.55') +
+              C_SILHOUETTE('#4B5563', '3.5') +
+              C_STRUCTURE('#DC2626', '4.2')
+          )
+        },
+        {
+          stepNumber: 4,
+          phase: 'details',
+          title: 'Expression et rayures',
+          instruction:
+            'Dessine les yeux en amande avec un petit reflet blanc, la truffe triangulaire, la bouche en forme de « w », les moustaches, les traits des pattes et quelques rayures tigrées.',
+          newElements: ['Yeux et reflets', 'Truffe et bouche', 'Moustaches', 'Rayures tigrées'],
+          tip: 'Laisse un petit rond blanc dans chaque pupille : c’est ce reflet qui donne tout de suite un regard vivant.',
+          imageUrl: svgToDataUrl(
+            C_SILHOUETTE('#374151', '3.4') +
+              C_STRUCTURE('#374151', '3.4') +
+              C_DETAILS('#DC2626', '3.6')
+          )
+        },
+        {
+          stepNumber: 5,
+          phase: 'final',
+          title: 'Encrage final propre',
+          instruction:
+            'Repasse l’ensemble du chat au feutre noir net, puis gomme les cercles de construction. Tu obtiens un dessin clair, facile à recopier ou à colorier en roux, gris ou noir.',
+          newElements: ['Trait noir définitif', 'Nettoyage des guides'],
+          tip: 'Fais les moustaches d’un seul geste rapide et léger pour qu’elles soient fines et naturelles.',
+          imageUrl: svgToDataUrl(
+            C_SILHOUETTE('#111827', '4') +
+              C_STRUCTURE('#111827', '4') +
+              C_DETAILS('#111827', '3.2')
+          )
+        }
+      ]
+    }
+  };
+})();
+
+</script>
+  <script>
+/* Client IA pour Atelier Croquis — Google Gemini & OpenAI (REST direct)
+ * Compatible navigateur (window.CroquisAI) et Node.js (globalThis.CroquisAI / module.exports).
+ */
+(function (root) {
+  'use strict';
+
+  var PROVIDERS = {
+    gemini: {
+      id: 'gemini',
+      label: 'Google Gemini',
+      shortLabel: 'Gemini',
+      apiKeyUrl: 'https://aistudio.google.com/apikey',
+      apiKeyPlaceholder: 'AIza...',
+      visionModels: [
+        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash (Recommandé)' },
+        { id: 'gemini-3.6-flash', label: 'gemini-3.6-flash' },
+        { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (Économique)' }
+      ],
+      imageModels: [
+        { id: 'gemini-nano-banana-2.1', label: 'gemini-nano-banana-2.1 (Recommandé, rapide)' },
+        { id: 'gemini-nano-banana-3', label: 'gemini-nano-banana-3 (Haute fidélité)' },
+        { id: 'gemini-3.1-flash-image-preview', label: 'gemini-3.1-flash-image-preview' }
+      ],
+      defaultVisionModel: 'gemini-3.8-flash',
+      defaultImageModel: 'gemini-nano-banana-2.1'
+    },
+    openai: {
+      id: 'openai',
+      label: 'OpenAI',
+      shortLabel: 'OpenAI',
+      apiKeyUrl: 'https://platform.openai.com/api-keys',
+      apiKeyPlaceholder: 'sk-...',
+      visionModels: [
+        { id: 'gpt-5-mini', label: 'gpt-5-mini (Recommandé)' },
+        { id: 'gpt-4.1', label: 'gpt-4.1' },
+        { id: 'gpt-5.4-mini', label: 'gpt-5.4-mini' }
+      ],
+      imageModels: [
+        { id: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare (Recommandé, rapide)' },
+        { id: 'gpt-image-2.6-sunburst', label: 'gpt-image-2.6-sunburst (Très détaillé)' }
+      ],
+      defaultVisionModel: 'gpt-5-mini',
+      defaultImageModel: 'gpt-image-2.6-flare'
+    }
+  };
+
+  function getHighlightMeta(highlightColor) {
+    if (highlightColor === 'blue') {
+      return {
+        id: 'blue',
+        labelFr: 'bleu crayon',
+        promptColor: 'vivid blueprint blue (#2563EB)',
+        hex: '#2563EB'
+      };
+    }
+    return {
+      id: 'red',
+      labelFr: 'rouge carmin',
+      promptColor: 'vivid crimson red (#DC2626)',
+      hex: '#DC2626'
+    };
+  }
+
+  /* ==================== Utilitaires données / JSON ==================== */
+
+  function extractJsonFromText(text) {
+    if (!text || typeof text !== 'string') {
+      throw new Error('La réponse de l’IA est vide.');
+    }
+    var trimmed = text.trim();
+    // 1. Bloc ```json ... ```
+    var fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced && fenced[1]) {
+      try {
+        return JSON.parse(fenced[1].trim());
+      } catch (_err) {
+        // Poursuivre avec le fallback accolades
+      }
+    }
+    // 2. Parse direct
+    try {
+      return JSON.parse(trimmed);
+    } catch (_err) {
+      // 3. Extraction entre première accolade et dernière accolade
+      var start = trimmed.indexOf('{');
+      var end = trimmed.lastIndexOf('}');
+      if (start !== -1 && end > start) {
+        return JSON.parse(trimmed.slice(start, end + 1));
+      }
+      throw new Error('Impossible de lire le plan JSON renvoyé par le modèle.');
+    }
+  }
+
+  function dataUrlToParts(dataUrl) {
+    var match = String(dataUrl || '').match(/^data:([^;,]+);base64,(.+)$/);
+    if (!match) {
+      throw new Error('Format d’image base64 invalide.');
+    }
+    return { mimeType: match[1], base64: match[2] };
+  }
+
+  function base64ToBlob(base64, mimeType) {
+    var cleanMime = mimeType || 'image/jpeg';
+    if (typeof atob === 'function') {
+      var binary = atob(base64);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: cleanMime });
+    }
+    // Fallback Node.js
+    return new Blob([Buffer.from(base64, 'base64')], { type: cleanMime });
+  }
+
+  function prepareImageForApi(fileOrDataUrl, maxSide) {
+    var limit = maxSide || 1024;
+    return new Promise(function (resolve, reject) {
+      var loadUrl = function (src) {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (!w || !h) {
+            reject(new Error('Image illisible ou vide.'));
+            return;
+          }
+          var scale = Math.min(1, limit / Math.max(w, h));
+          var tw = Math.max(1, Math.round(w * scale));
+          var th = Math.max(1, Math.round(h * scale));
+
+          var canvas = document.createElement('canvas');
+          canvas.width = tw;
+          canvas.height = th;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(img, 0, 0, tw, th);
+
+          var mimeType = 'image/jpeg';
+          var dataUrl = canvas.toDataURL(mimeType, 0.9);
+          var parts = dataUrlToParts(dataUrl);
+          resolve({
+            dataUrl: dataUrl,
+            base64: parts.base64,
+            mimeType: mimeType,
+            width: tw,
+            height: th,
+            aspectRatio: tw / th
+          });
+        };
+        img.onerror = function () {
+          reject(new Error('Impossible de charger cette image. Essayez un fichier JPG, PNG ou WebP.'));
+        };
+        img.src = src;
+      };
+
+      if (typeof fileOrDataUrl === 'string') {
+        loadUrl(fileOrDataUrl);
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        loadUrl(String(reader.result));
+      };
+      reader.onerror = function () {
+        reject(new Error('Erreur lors de la lecture du fichier image.'));
+      };
+      reader.readAsDataURL(fileOrDataUrl);
+    });
+  }
+
+  /* ==================== Gestion d'erreurs explicites ==================== */
+
+  function formatApiError(provider, status, payload, fallbackMessage) {
+    var providerName = provider === 'openai' ? 'OpenAI' : 'Google Gemini';
+    var detail = '';
+    if (payload && typeof payload === 'object') {
+      if (payload.error && typeof payload.error.message === 'string') {
+        detail = payload.error.message;
+      } else if (typeof payload.message === 'string') {
+        detail = payload.message;
+      }
+    }
+
+    if (status === 401 || status === 403) {
+      return (
+        'Clé API ' + providerName + ' invalide ou non autorisée (HTTP ' + status + '). ' +
+        'Vérifiez votre clé dans « Configurer l’API ».' +
+        (detail ? ' Détail : ' + detail : '')
+      );
+    }
+    if (status === 404) {
+      return (
+        'Modèle ' + providerName + ' introuvable (HTTP 404). ' +
+        'Essayez un autre identifiant de modèle dans « Configurer l’API ».' +
+        (detail ? ' Détail : ' + detail : '')
+      );
+    }
+    if (status === 429) {
+      return (
+        'Quota ou limite de requêtes ' + providerName + ' atteint (HTTP 429). ' +
+        'Patientez un instant ou vérifiez votre facturation.' +
+        (detail ? ' Détail : ' + detail : '')
+      );
+    }
+    if (status >= 500) {
+      return (
+        'Le service ' + providerName + ' est temporairement indisponible (HTTP ' + status + '). ' +
+        'Réessayez dans quelques secondes.' +
+        (detail ? ' Détail : ' + detail : '')
+      );
+    }
+    return (
+      (fallbackMessage || 'Erreur API ' + providerName) +
+      (status ? ' (HTTP ' + status + ')' : '') +
+      (detail ? ' : ' + detail : '.')
+    );
+  }
+
+  function wrapNetworkError(err, provider) {
+    if (err && err.name === 'AbortError') {
+      var abortErr = new Error('Génération annulée.');
+      abortErr.name = 'AbortError';
+      return abortErr;
+    }
+    if (err instanceof TypeError) {
+      var providerName = provider === 'openai' ? 'OpenAI' : 'Google Gemini';
+      return new Error(
+        'Connexion impossible à l’API ' + providerName + ' (erreur réseau ou restriction CORS du navigateur). ' +
+        'Si vous ouvrez cette page dans un aperçu intégré restreint, téléchargez et ouvrez le fichier HTML portable directement dans votre navigateur.'
+      );
+    }
+    return err;
+  }
+
+  async function safeJson(response) {
+    try {
+      return await response.json();
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  /* ==================== Extraction des réponses image ==================== */
+
+  function extractGeminiImage(json) {
+    if (!json || !Array.isArray(json.candidates) || json.candidates.length === 0) {
+      var blockReason = json && json.promptFeedback && json.promptFeedback.blockReason;
+      if (blockReason) {
+        throw new Error('Image bloquée par les filtres de sécurité Gemini (' + blockReason + '). Essayez une autre photo.');
+      }
+      throw new Error('Réponse Gemini vide : aucune image n’a été retournée.');
+    }
+    var candidate = json.candidates[0];
+    if (candidate.finishReason === 'SAFETY' || candidate.finishReason === 'RECITATION') {
+      throw new Error('Génération interrompue par les filtres de sécurité Gemini (' + candidate.finishReason + ').');
+    }
+    var parts = (candidate.content && candidate.content.parts) || [];
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      var inline = part.inlineData || part.inline_data;
+      if (inline && inline.data) {
+        var mime = inline.mimeType || inline.mime_type || 'image/png';
+        return {
+          mimeType: mime,
+          base64: inline.data,
+          dataUrl: 'data:' + mime + ';base64,' + inline.data
+        };
+      }
+    }
+    throw new Error('Le modèle Gemini n’a retourné aucune image. Vérifiez que le modèle sélectionné prend en charge la génération d’images.');
+  }
+
+  function extractOpenAIImage(json) {
+    if (!json || !Array.isArray(json.data) || json.data.length === 0) {
+      throw new Error('Réponse OpenAI vide : aucune image n’a été retournée.');
+    }
+    var item = json.data[0];
+    if (item.b64_json) {
+      return {
+        mimeType: 'image/png',
+        base64: item.b64_json,
+        dataUrl: 'data:image/png;base64,' + item.b64_json
+      };
+    }
+    if (item.url) {
+      return {
+        mimeType: 'image/png',
+        base64: null,
+        dataUrl: item.url
+      };
+    }
+    throw new Error('Format de réponse image OpenAI inattendu.');
+  }
+
+  /* ==================== Construction des prompts ==================== */
+
+  function buildPlanPrompt(numSteps, difficulty, highlightColor) {
+    var hl = getHighlightMeta(highlightColor);
+    var levelText =
+      difficulty === 'intermediate'
+        ? 'intermédiaire (conserver des lignes fluides et un rendu détaillé propre)'
+        : 'débutant (simplifier les détails superflus, traits clairs et faciles à recopier)';
+
+    return [
+      'Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.',
+      'Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.',
+      'Niveau visé : ' + levelText + '.',
+      'Couleur de surbrillance pour les nouveaux traits : ' + hl.labelFr + ' (' + hl.promptColor + ').',
+      '',
+      'Progression OBLIGATOIRE des ' + numSteps + ' étapes :',
+      '- Étape 1 (phase="construction") : UNIQUEMENT des formes géométriques très simples (cercles, ovales, trapèzes, cylindres) et des axes de symétrie/repères de proportions. Aucun détail ni contour final.',
+      '- Étape 2 (phase="silhouette") : contour extérieur simplifié qui relie les formes géométriques de base (tête, corps, membres, grands volumes).',
+      '- Étapes 3 à ' + (numSteps - 1) + ' (phase="structure" puis "details") : ajoute 2 à 4 éléments sémantiques précis par étape dans un ordre logique (ex. casque/oreilles, museau/nez/moustache, yeux/expression, vêtements/accessoires/textures).',
+      '- Étape ' + numSteps + ' (phase="final") : dessin complet au trait noir propre (encrage type livre de dessin / BD), toutes les lignes de construction effacées, sans ombrage photographique complexe.',
+      '',
+      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), avec exactement cette structure :',
+      '{',
+      '  "subject": "Nom court du sujet en français",',
+      '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
+      '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
+      '  "steps": [',
+      '    {',
+      '      "stepNumber": 1,',
+      '      "phase": "construction | silhouette | structure | details | final",',
+      '      "title": "Titre court (3 à 6 mots)",',
+      '      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",',
+      '      "newElements": ["élément 1", "élément 2"],',
+      '      "tip": "Astuce courte et encourageante pour débutant",',
+      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, referencing the exact pose and framing of the original image"',
+      '    }',
+      '  ]',
+      '}'
+    ].join('\n');
+  }
+
+  function buildStepImagePrompt(opts) {
+    var stepPlan = opts.stepPlan;
+    var stepIndex = opts.stepIndex;
+    var totalSteps = opts.totalSteps;
+    var difficulty = opts.difficulty || 'beginner';
+    var hl = getHighlightMeta(opts.highlightColor);
+    var extraNote = (opts.extraNote || '').trim();
+
+    var styleLine =
+      difficulty === 'intermediate'
+        ? 'Clean confident instructional line art, balanced proportions, faithful silhouette.'
+        : 'Beginner-friendly simplified instructional drawing book style (clear clean lines, no dense hatching, easy to copy by hand).';
+
+    var rules = [
+      'Pure solid white paper background (#FFFFFF).',
+      'NO text, NO numbers, NO labels, NO arrows with words, NO panel border, NO frame, NO watermark.',
+      'Keep the EXACT same framing, camera angle, scale, pose, and object position as the reference image.',
+      styleLine
+    ];
+
+    var body = '';
+    if (stepIndex === 0) {
+      body =
+        'TASK: Create STEP 1 of ' + totalSteps + ' (construction shapes ONLY) based on the provided reference photo.\n' +
+        'Draw ONLY simple basic geometric construction shapes (circles, ovals, rounded rectangles, cylinders) and thin symmetry/center axis lines in ' + hl.promptColor + '.\n' +
+        'Do NOT draw facial details, textures, shading, clothing folds, or final outlines.\n' +
+        'Keep strokes light, clean, airy, and slightly dashed or thin like a pencil underdrawing.\n' +
+        'Focus specifically on: ' + (stepPlan.visualPrompt || stepPlan.instruction);
+    } else if (stepIndex === totalSteps - 1) {
+      body =
+        'TASK: Create the FINAL STEP (' + totalSteps + ' of ' + totalSteps + ') — clean finished ink line drawing.\n' +
+        'Image 1 is the original reference photo. Image 2 is the previous drawing step.\n' +
+        'Preserve the exact pose and proportions from Image 2 and match the subject of Image 1.\n' +
+        'Draw the COMPLETE finished line art in crisp solid BLACK ink (#111111) only.\n' +
+        'REMOVE ALL construction shapes, center axes, and red/blue highlight colors completely.\n' +
+        'Pure black ink outlines on pure white paper, NO grey fills, NO color fills, NO photorealistic shading.\n' +
+        'Focus on: ' + (stepPlan.visualPrompt || stepPlan.instruction);
+    } else {
+      body =
+        'TASK: Create STEP ' + (stepIndex + 1) + ' of ' + totalSteps + ' in a progressive step-by-step drawing tutorial.\n' +
+        'Image 1 is the original reference photo (for accurate shape and placement). Image 2 is the previous drawing step.\n' +
+        'EXACTLY preserve every line already drawn in Image 2 at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n' +
+        'Then ADD ONLY the NEW lines for this step drawn in ' + hl.promptColor + ' with clear medium line weight so the learner immediately sees what to draw next:\n' +
+        (stepPlan.visualPrompt || stepPlan.instruction) + '\n' +
+        'Do NOT add future details that belong to later steps. Do NOT color or shade the drawing.';
+    }
+
+    if (extraNote) {
+      body += '\nADDITIONAL USER ADJUSTMENT: ' + extraNote;
+    }
+
+    return body + '\n\nSTRICT RULES:\n- ' + rules.join('\n- ');
+  }
+
+  /* ==================== Validation / normalisation du plan ==================== */
+
+  function normalizePlan(raw, numSteps) {
+    if (!raw || !Array.isArray(raw.steps) || raw.steps.length === 0) {
+      throw new Error('Le plan généré ne contient aucune étape exploitable.');
+    }
+    var steps = raw.steps.slice(0, Math.max(numSteps, 2)).map(function (s, idx, arr) {
+      var phase = s.phase;
+      if (!phase) {
+        if (idx === 0) phase = 'construction';
+        else if (idx === 1) phase = 'silhouette';
+        else if (idx === arr.length - 1) phase = 'final';
+        else phase = idx < arr.length - 2 ? 'structure' : 'details';
+      }
+      return {
+        stepNumber: idx + 1,
+        phase: String(phase).toLowerCase(),
+        title: String(s.title || 'Étape ' + (idx + 1)).trim(),
+        instruction: String(s.instruction || '').trim(),
+        newElements: Array.isArray(s.newElements) ? s.newElements.map(String) : [],
+        tip: String(s.tip || '').trim(),
+        visualPrompt: String(s.visualPrompt || s.instruction || '').trim(),
+        imageUrl: null,
+        imageBase64: null,
+        imageMimeType: null
+      };
+    });
+
+    return {
+      subject: String(raw.subject || 'Mon sujet').trim(),
+      subjectCategory: String(raw.subjectCategory || 'Dessin').trim(),
+      proportionTip: String(raw.proportionTip || 'Compare la taille de la tête ou de l’élément principal avec le reste du dessin.').trim(),
+      steps: steps
+    };
+  }
+
+  /* ==================== Test de connexion ==================== */
+
+  async function testApiConnection(opts) {
+    var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
+    var apiKey = (opts.apiKey || '').trim();
+    if (!apiKey) {
+      return { ok: false, message: 'Veuillez saisir une clé API avant de tester.' };
+    }
+
+    try {
+      var res;
+      if (provider === 'gemini') {
+        res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          method: 'GET',
+          headers: { 'x-goog-api-key': apiKey }
+        });
+      } else {
+        res = await fetch('https://api.openai.com/v1/models', {
+          method: 'GET',
+          headers: { Authorization: 'Bearer ' + apiKey }
+        });
+      }
+
+      if (!res.ok) {
+        var errJson = await safeJson(res);
+        return { ok: false, message: formatApiError(provider, res.status, errJson, 'Test échoué') };
+      }
+      return {
+        ok: true,
+        message: 'Connexion ' + PROVIDERS[provider].label + ' réussie ! Votre clé est valide.'
+      };
+    } catch (err) {
+      return { ok: false, message: wrapNetworkError(err, provider).message };
+    }
+  }
+
+  /* ==================== Phase 1 : Analyse Vision → Plan JSON ==================== */
+
+  async function planDrawingSteps(opts) {
+    var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
+    var apiKey = (opts.apiKey || '').trim();
+    var numSteps = Number(opts.numSteps) || 5;
+    var difficulty = opts.difficulty || 'beginner';
+    var highlightColor = opts.highlightColor || 'red';
+    var visionModel = (opts.visionModel || PROVIDERS[provider].defaultVisionModel).trim();
+
+    if (!apiKey) {
+      throw new Error('Aucune clé API configurée. Cliquez sur « Configurer l’API » en haut à droite.');
+    }
+
+    var prompt = buildPlanPrompt(numSteps, difficulty, highlightColor);
+
+    try {
+      var res;
+      var data;
+      var textOutput = '';
+
+      if (provider === 'gemini') {
+        var gUrl =
+          'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(visionModel) +
+          ':generateContent';
+        res = await fetch(gUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          signal: opts.signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: prompt },
+                  {
+                    inline_data: {
+                      mime_type: opts.mimeType || 'image/jpeg',
+                      data: opts.imageBase64
+                    }
+                  }
+                ]
+              }
+            ],
+            generationConfig: {
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        data = await safeJson(res);
+        if (!res.ok) {
+          throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
+        }
+        var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+        textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
+      } else {
+        res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + apiKey
+          },
+          signal: opts.signal,
+          body: JSON.stringify({
+            model: visionModel,
+            response_format: { type: 'json_object' },
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'text', text: prompt },
+                  {
+                    type: 'image_url',
+                    image_url: {
+                      url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
+                    }
+                  }
+                ]
+              }
+            ]
+          })
+        });
+        data = await safeJson(res);
+        if (!res.ok) {
+          throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
+        }
+        var choice = data && data.choices && data.choices[0] && data.choices[0].message;
+        textOutput = (choice && choice.content) || '';
+      }
+
+      var parsed = extractJsonFromText(textOutput);
+      return normalizePlan(parsed, numSteps);
+    } catch (err) {
+      throw wrapNetworkError(err, provider);
+    }
+  }
+
+  /* ==================== Phase 2 : Génération Image-to-Image ==================== */
+
+  async function generateStepImage(opts) {
+    var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
+    var apiKey = (opts.apiKey || '').trim();
+    var imageModel = (opts.imageModel || PROVIDERS[provider].defaultImageModel).trim();
+    if (!apiKey) {
+      throw new Error('Aucune clé API configurée.');
+    }
+
+    var prompt = buildStepImagePrompt(opts);
+    var original = opts.originalImage;
+    var previous = opts.previousStepImage || null;
+
+    try {
+      var res;
+      var data;
+
+      if (provider === 'gemini') {
+        var parts = [
+          { text: prompt },
+          {
+            inline_data: {
+              mime_type: original.mimeType || 'image/jpeg',
+              data: original.base64
+            }
+          }
+        ];
+        if (previous && previous.base64) {
+          parts.push({
+            inline_data: {
+              mime_type: previous.mimeType || 'image/png',
+              data: previous.base64
+            }
+          });
+        }
+        var gUrl =
+          'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(imageModel) +
+          ':generateContent';
+        res = await fetch(gUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          signal: opts.signal,
+          body: JSON.stringify({
+            contents: [{ parts: parts }],
+            generationConfig: {
+              responseModalities: ['TEXT', 'IMAGE']
+            }
+          })
+        });
+        data = await safeJson(res);
+        if (!res.ok) {
+          throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
+        }
+        return extractGeminiImage(data);
+      }
+
+      // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
+      var formData = new FormData();
+      formData.append('model', imageModel);
+      formData.append('prompt', prompt);
+      formData.append('size', '1024x1024');
+      formData.append(
+        'image[]',
+        base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
+        'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
+      );
+      if (previous && previous.base64) {
+        formData.append(
+          'image[]',
+          base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
+          'previous_step.png'
+        );
+      }
+
+      res = await fetch('https://api.openai.com/v1/images/edits', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + apiKey
+        },
+        signal: opts.signal,
+        body: formData
+      });
+      data = await safeJson(res);
+      if (!res.ok) {
+        throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
+      }
+      return extractOpenAIImage(data);
+    } catch (err) {
+      throw wrapNetworkError(err, provider);
+    }
+  }
+
+  var api = {
+    PROVIDERS: PROVIDERS,
+    getHighlightMeta: getHighlightMeta,
+    extractJsonFromText: extractJsonFromText,
+    dataUrlToParts: dataUrlToParts,
+    base64ToBlob: base64ToBlob,
+    prepareImageForApi: prepareImageForApi,
+    formatApiError: formatApiError,
+    extractGeminiImage: extractGeminiImage,
+    extractOpenAIImage: extractOpenAIImage,
+    buildPlanPrompt: buildPlanPrompt,
+    buildStepImagePrompt: buildStepImagePrompt,
+    normalizePlan: normalizePlan,
+    testApiConnection: testApiConnection,
+    planDrawingSteps: planDrawingSteps,
+    generateStepImage: generateStepImage
+  };
+
+  root.CroquisAI = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/* Atelier Croquis — Logique principale de l'interface */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'atelier_croquis_settings_v1';
+
+  var PHASE_LABELS = {
+    construction: 'Construction',
+    silhouette: 'Silhouette',
+    structure: 'Structure',
+    details: 'Détails',
+    final: 'Encrage final'
+  };
+
+  function defaultSettings() {
+    return {
+      provider: 'gemini',
+      keys: { gemini: '', openai: '' },
+      visionModels: {
+        gemini: window.CroquisAI.PROVIDERS.gemini.defaultVisionModel,
+        openai: window.CroquisAI.PROVIDERS.openai.defaultVisionModel
+      },
+      imageModels: {
+        gemini: window.CroquisAI.PROVIDERS.gemini.defaultImageModel,
+        openai: window.CroquisAI.PROVIDERS.openai.defaultImageModel
+      },
+      numSteps: 5,
+      difficulty: 'beginner',
+      highlightColor: 'red'
+    };
+  }
+
+  function loadSettings() {
+    var base = defaultSettings();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      return {
+        provider: saved.provider === 'openai' ? 'openai' : 'gemini',
+        keys: {
+          gemini: (saved.keys && saved.keys.gemini) || '',
+          openai: (saved.keys && saved.keys.openai) || ''
+        },
+        visionModels: {
+          gemini: (saved.visionModels && saved.visionModels.gemini) || base.visionModels.gemini,
+          openai: (saved.visionModels && saved.visionModels.openai) || base.visionModels.openai
+        },
+        imageModels: {
+          gemini: (saved.imageModels && saved.imageModels.gemini) || base.imageModels.gemini,
+          openai: (saved.imageModels && saved.imageModels.openai) || base.imageModels.openai
+        },
+        numSteps: [4, 5, 6, 8].indexOf(Number(saved.numSteps)) !== -1 ? Number(saved.numSteps) : 5,
+        difficulty: saved.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
+        highlightColor: saved.highlightColor === 'blue' ? 'blue' : 'red'
+      };
+    } catch (_e) {
+      return base;
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+    } catch (_e) {
+      // Stockage indisponible
+    }
+  }
+
+  /* ==================== État global ==================== */
+  var state = {
+    settings: loadSettings(),
+    uploadedImage: null, // { dataUrl, base64, mimeType, width, height, name }
+    tutorial: null, // { id, isDemo, subject, subjectCategory, proportionTip, referenceImage, highlightColor, steps }
+    currentStepIndex: 0,
+    viewMode: 'step', // 'step' | 'sheet'
+    gridEnabled: false,
+    gridSize: 3,
+    overlayEnabled: false,
+    overlayOpacity: 35,
+    isGenerating: false,
+    abortController: null,
+    modalProvider: 'gemini'
+  };
+
+  /* ==================== Références DOM ==================== */
+  var el = {
+    openApiBtn: document.getElementById('open-api-btn'),
+    apiDot: document.getElementById('api-dot'),
+    apiBtnLabel: document.getElementById('api-btn-label'),
+
+    dropZone: document.getElementById('drop-zone'),
+    pickFileBtn: document.getElementById('pick-file-btn'),
+    pickCameraBtn: document.getElementById('pick-camera-btn'),
+    fileInput: document.getElementById('file-input'),
+    cameraInput: document.getElementById('camera-input'),
+    photoPreview: document.getElementById('photo-preview'),
+    photoPreviewImg: document.getElementById('photo-preview-img'),
+    photoPreviewName: document.getElementById('photo-preview-name'),
+    photoPreviewDims: document.getElementById('photo-preview-dims'),
+    changePhotoBtn: document.getElementById('change-photo-btn'),
+    clearPhotoBtn: document.getElementById('clear-photo-btn'),
+
+    stepsCountGroup: document.getElementById('steps-count-group'),
+    difficultyGroup: document.getElementById('difficulty-group'),
+    highlightGroup: document.getElementById('highlight-group'),
+
+    apiCallout: document.getElementById('api-callout'),
+    calloutApiBtn: document.getElementById('callout-api-btn'),
+    generateBtn: document.getElementById('generate-btn'),
+    cancelBtn: document.getElementById('cancel-btn'),
+    progressBox: document.getElementById('progress-box'),
+    progressTitle: document.getElementById('progress-title'),
+    progressPercent: document.getElementById('progress-percent'),
+    progressFill: document.getElementById('progress-fill'),
+    progressDetail: document.getElementById('progress-detail'),
+    statusBanner: document.getElementById('status-banner'),
+
+    demoList: document.getElementById('demo-list'),
+
+    subjectTitle: document.getElementById('subject-title'),
+    modeTag: document.getElementById('mode-tag'),
+    proportionTip: document.getElementById('proportion-tip'),
+    tabStep: document.getElementById('tab-step'),
+    tabSheet: document.getElementById('tab-sheet'),
+    downloadStepBtn: document.getElementById('download-step-btn'),
+    exportSheetBtn: document.getElementById('export-sheet-btn'),
+    printBtn: document.getElementById('print-btn'),
+
+    stepStrip: document.getElementById('step-strip'),
+    stepView: document.getElementById('step-view'),
+    sheetView: document.getElementById('sheet-view'),
+    sheetGrid: document.getElementById('sheet-grid'),
+
+    toggleGridBtn: document.getElementById('toggle-grid-btn'),
+    gridSizeSelect: document.getElementById('grid-size-select'),
+    toggleOverlayBtn: document.getElementById('toggle-overlay-btn'),
+    overlayOpacityWrap: document.getElementById('overlay-opacity-wrap'),
+    overlayOpacity: document.getElementById('overlay-opacity'),
+    overlayOpacityVal: document.getElementById('overlay-opacity-val'),
+    stepPhaseInline: document.getElementById('step-phase-inline'),
+
+    sketchStage: document.getElementById('sketch-stage'),
+    stageImg: document.getElementById('stage-img'),
+    overlayImg: document.getElementById('overlay-img'),
+    gridOverlay: document.getElementById('grid-overlay'),
+    stageLoader: document.getElementById('stage-loader'),
+    stageLoaderText: document.getElementById('stage-loader-text'),
+    prevStepBtn: document.getElementById('prev-step-btn'),
+    nextStepBtn: document.getElementById('next-step-btn'),
+    stepCounter: document.getElementById('step-counter'),
+    legendRow: document.getElementById('legend-row'),
+
+    stepPhaseBadge: document.getElementById('step-phase-badge'),
+    stepHeading: document.getElementById('step-heading'),
+    stepInstruction: document.getElementById('step-instruction'),
+    elementsBox: document.getElementById('elements-box'),
+    elementTags: document.getElementById('element-tags'),
+    tipBox: document.getElementById('tip-box'),
+    stepTip: document.getElementById('step-tip'),
+    regenBox: document.getElementById('regen-box'),
+    regenNote: document.getElementById('regen-note'),
+    regenStepBtn: document.getElementById('regen-step-btn'),
+    refMiniImg: document.getElementById('ref-mini-img'),
+
+    apiModal: document.getElementById('api-modal'),
+    closeApiBtn: document.getElementById('close-api-btn'),
+    apiProviderName: document.getElementById('api-provider-name'),
+    apiKeyInput: document.getElementById('api-key-input'),
+    toggleKeyVisBtn: document.getElementById('toggle-key-vis-btn'),
+    apiEndpointHint: document.getElementById('api-endpoint-hint'),
+    apiKeyLink: document.getElementById('api-key-link'),
+    visionModelSelect: document.getElementById('vision-model-select'),
+    visionCustomWrap: document.getElementById('vision-custom-wrap'),
+    visionModelCustom: document.getElementById('vision-model-custom'),
+    imageModelSelect: document.getElementById('image-model-select'),
+    imageCustomWrap: document.getElementById('image-custom-wrap'),
+    imageModelCustom: document.getElementById('image-model-custom'),
+    apiTestStatus: document.getElementById('api-test-status'),
+    clearApiBtn: document.getElementById('clear-api-btn'),
+    testApiBtn: document.getElementById('test-api-btn'),
+    saveApiBtn: document.getElementById('save-api-btn'),
+
+    toast: document.getElementById('toast')
+  };
+
+  /* ==================== Notifications & helpers ==================== */
+  var toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.toast.hidden = true;
+    }, 2800);
+  }
+
+  function setStatus(target, kind, message) {
+    if (!message) {
+      target.hidden = true;
+      target.textContent = '';
+      target.className = 'status-banner';
+      return;
+    }
+    target.hidden = false;
+    target.textContent = message;
+    target.className = 'status-banner is-' + kind;
+  }
+
+  function setProgress(percent, title, detail) {
+    el.progressBox.hidden = false;
+    var p = Math.max(0, Math.min(100, Math.round(percent)));
+    el.progressFill.style.width = p + '%';
+    el.progressPercent.textContent = p + ' %';
+    if (title) el.progressTitle.textContent = title;
+    el.progressDetail.textContent = detail || '';
+  }
+
+  function hideProgress() {
+    el.progressBox.hidden = true;
+    el.progressFill.style.width = '0%';
+  }
+
+  function getActiveApiKey() {
+    return (state.settings.keys[state.settings.provider] || '').trim();
+  }
+
+  function updateApiBadge() {
+    var providerMeta = window.CroquisAI.PROVIDERS[state.settings.provider];
+    var hasKey = Boolean(getActiveApiKey());
+    el.apiDot.classList.toggle('is-ready', hasKey);
+    el.apiBtnLabel.textContent = hasKey ? providerMeta.shortLabel + ' connecté' : 'Configurer l’API';
+    el.apiCallout.hidden = hasKey;
+  }
+
+  function syncSettingsUI() {
+    Array.prototype.forEach.call(el.stepsCountGroup.querySelectorAll('.seg-btn'), function (b) {
+      b.classList.toggle('is-active', Number(b.dataset.steps) === state.settings.numSteps);
+    });
+    Array.prototype.forEach.call(el.difficultyGroup.querySelectorAll('.seg-btn'), function (b) {
+      b.classList.toggle('is-active', b.dataset.difficulty === state.settings.difficulty);
+    });
+    Array.prototype.forEach.call(el.highlightGroup.querySelectorAll('.swatch-btn'), function (b) {
+      b.classList.toggle('is-active', b.dataset.color === state.settings.highlightColor);
+    });
+    updateApiBadge();
+  }
+
+  /* ==================== Gestion des exemples démo ==================== */
+  function renderDemoCards() {
+    el.demoList.innerHTML = '';
+    Object.keys(window.CROQUIS_DEMOS).forEach(function (id) {
+      var demo = window.CROQUIS_DEMOS[id];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'demo-card' + (state.tutorial && state.tutorial.id === demo.id && state.tutorial.isDemo ? ' is-active' : '');
+      btn.setAttribute('data-demo-id', demo.id);
+
+      var img = document.createElement('img');
+      img.src = demo.referenceImage;
+      img.alt = demo.shortTitle;
+
+      var title = document.createElement('span');
+      title.className = 'demo-card-title';
+      title.textContent = demo.shortTitle;
+
+      var sub = document.createElement('span');
+      sub.className = 'demo-card-sub';
+      sub.textContent = demo.steps.length + ' étapes';
+
+      btn.appendChild(img);
+      btn.appendChild(title);
+      btn.appendChild(sub);
+      btn.addEventListener('click', function () {
+        if (state.isGenerating) return;
+        loadDemo(demo.id);
+      });
+      el.demoList.appendChild(btn);
+    });
+  }
+
+  function loadDemo(demoId) {
+    var src = window.CROQUIS_DEMOS[demoId];
+    if (!src) return;
+    state.tutorial = {
+      id: src.id,
+      isDemo: true,
+      subject: src.subject,
+      subjectCategory: src.subjectCategory,
+      proportionTip: src.proportionTip,
+      referenceImage: src.referenceImage,
+      highlightColor: src.highlightColor || 'red',
+      steps: src.steps.map(function (s) {
+        return Object.assign({}, s);
+      })
+    };
+    state.currentStepIndex = 0;
+    setStatus(el.statusBanner, '', '');
+    renderAll();
+  }
+
+  /* ==================== Import de photo ==================== */
+  function handleSelectedFile(file) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+      setStatus(el.statusBanner, 'error', 'Veuillez sélectionner un fichier image valide (JPG, PNG ou WebP).');
+      return;
+    }
+    setStatus(el.statusBanner, '', '');
+    window.CroquisAI.prepareImageForApi(file, 1024)
+      .then(function (imgInfo) {
+        state.uploadedImage = {
+          dataUrl: imgInfo.dataUrl,
+          base64: imgInfo.base64,
+          mimeType: imgInfo.mimeType,
+          width: imgInfo.width,
+          height: imgInfo.height,
+          name: file.name || 'photo.jpg'
+        };
+        el.dropZone.hidden = true;
+        el.photoPreview.hidden = false;
+        el.photoPreviewImg.src = imgInfo.dataUrl;
+        el.photoPreviewName.textContent = state.uploadedImage.name;
+        el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Prête';
+        showToast('Photo chargée ! Cliquez sur « Générer les étapes avec l’IA ».');
+      })
+      .catch(function (err) {
+        setStatus(el.statusBanner, 'error', err.message || 'Impossible de préparer cette image.');
+      });
+  }
+
+  function clearUploadedPhoto() {
+    state.uploadedImage = null;
+    el.fileInput.value = '';
+    el.cameraInput.value = '';
+    el.photoPreview.hidden = true;
+    el.dropZone.hidden = false;
+  }
+
+  /* ==================== Rendu de l'atelier ==================== */
+  function renderHeaderInfo() {
+    if (!state.tutorial) return;
+    el.subjectTitle.textContent = state.tutorial.subject;
+    el.proportionTip.textContent = state.tutorial.proportionTip || '';
+    if (state.tutorial.isDemo) {
+      el.modeTag.textContent = 'Mode Démo';
+      el.modeTag.className = 'mode-tag';
+    } else {
+      el.modeTag.textContent = 'Généré par IA';
+      el.modeTag.className = 'mode-tag is-ai';
+    }
+    el.refMiniImg.src = state.tutorial.referenceImage || '';
+    el.overlayImg.src = state.tutorial.referenceImage || '';
+  }
+
+  function renderStepStrip() {
+    el.stepStrip.innerHTML = '';
+    if (!state.tutorial) return;
+    state.tutorial.steps.forEach(function (step, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-thumb' + (idx === state.currentStepIndex ? ' is-active' : '');
+      btn.setAttribute('aria-current', idx === state.currentStepIndex ? 'step' : 'false');
+
+      var canvas = document.createElement('div');
+      canvas.className = 'step-thumb-canvas';
+
+      var badge = document.createElement('span');
+      badge.className = 'step-thumb-badge';
+      badge.textContent = String(idx + 1);
+
+      if (step.imageUrl) {
+        var img = document.createElement('img');
+        img.src = step.imageUrl;
+        img.alt = 'Étape ' + (idx + 1) + ' : ' + step.title;
+        canvas.appendChild(img);
+      } else {
+        var ph = document.createElement('span');
+        ph.className = 'step-thumb-placeholder';
+        ph.textContent = step.loading ? 'Dessin…' : 'En attente';
+        canvas.appendChild(ph);
+      }
+      canvas.appendChild(badge);
+
+      var title = document.createElement('span');
+      title.className = 'step-thumb-title';
+      title.textContent = step.title;
+
+      btn.appendChild(canvas);
+      btn.appendChild(title);
+      btn.addEventListener('click', function () {
+        state.currentStepIndex = idx;
+        renderCurrentStep();
+        renderStepStrip();
+      });
+      el.stepStrip.appendChild(btn);
+    });
+  }
+
+  function renderLegend(step) {
+    el.legendRow.innerHTML = '';
+    var hlColor = (state.tutorial && state.tutorial.highlightColor) || state.settings.highlightColor;
+    var hlLabel = hlColor === 'blue' ? 'bleu crayon' : 'rouge carmin';
+    var hlClass = hlColor === 'blue' ? 'is-new-blue' : 'is-new-red';
+
+    var items = [];
+    if (step.phase === 'construction') {
+      items.push({ cls: state.tutorial && state.tutorial.isDemo ? 'is-new-blue' : hlClass, text: 'Formes géométriques et axes à tracer légèrement' });
+    } else if (step.phase === 'final') {
+      items.push({ cls: 'is-ink', text: 'Trait noir définitif (guides effacés)' });
+    } else {
+      items.push({ cls: 'is-prev', text: 'Traits déjà tracés (repère)' });
+      items.push({ cls: hlClass, text: 'Nouveaux traits de cette étape (' + hlLabel + ')' });
+    }
+
+    items.forEach(function (it) {
+      var span = document.createElement('span');
+      span.className = 'legend-item';
+      var line = document.createElement('span');
+      line.className = 'legend-line ' + it.cls;
+      span.appendChild(line);
+      span.appendChild(document.createTextNode(it.text));
+      el.legendRow.appendChild(span);
+    });
+  }
+
+  function renderCurrentStep() {
+    if (!state.tutorial || !state.tutorial.steps.length) return;
+    var total = state.tutorial.steps.length;
+    if (state.currentStepIndex >= total) state.currentStepIndex = total - 1;
+    if (state.currentStepIndex < 0) state.currentStepIndex = 0;
+
+    var step = state.tutorial.steps[state.currentStepIndex];
+    var phaseText = PHASE_LABELS[step.phase] || 'Étape';
+
+    el.stepCounter.textContent = 'Étape ' + (state.currentStepIndex + 1) + ' / ' + total;
+    el.prevStepBtn.disabled = state.currentStepIndex === 0;
+    el.nextStepBtn.disabled = state.currentStepIndex === total - 1;
+
+    el.stepPhaseInline.textContent = phaseText;
+    el.stepPhaseInline.className = 'phase-label is-' + (step.phase || 'structure');
+    el.stepPhaseBadge.textContent = 'Étape ' + (state.currentStepIndex + 1) + ' · ' + phaseText;
+    el.stepPhaseBadge.className = 'phase-label is-' + (step.phase || 'structure');
+
+    el.stepHeading.textContent = step.title;
+    el.stepInstruction.textContent = step.instruction || 'Reproduisez délicatement les traits surlignés.';
+
+    // Éléments ajoutés
+    el.elementTags.innerHTML = '';
+    if (step.newElements && step.newElements.length) {
+      el.elementsBox.hidden = false;
+      step.newElements.forEach(function (name) {
+        var tag = document.createElement('span');
+        tag.className = 'element-tag';
+        tag.textContent = name;
+        el.elementTags.appendChild(tag);
+      });
+    } else {
+      el.elementsBox.hidden = true;
+    }
+
+    // Astuce
+    if (step.tip) {
+      el.tipBox.hidden = false;
+      el.stepTip.textContent = step.tip;
+    } else {
+      el.tipBox.hidden = true;
+    }
+
+    // Image & loader
+    if (step.imageUrl) {
+      el.stageImg.src = step.imageUrl;
+      el.stageImg.style.visibility = 'visible';
+      el.downloadStepBtn.disabled = false;
+    } else {
+      el.stageImg.removeAttribute('src');
+      el.stageImg.style.visibility = 'hidden';
+      el.downloadStepBtn.disabled = true;
+    }
+
+    if (step.loading) {
+      el.stageLoader.hidden = false;
+      el.stageLoaderText.textContent = 'Dessin de l’étape ' + (state.currentStepIndex + 1) + ' / ' + total + '…';
+    } else {
+      el.stageLoader.hidden = true;
+    }
+
+    // Régénération (uniquement hors démo)
+    el.regenBox.hidden = Boolean(state.tutorial.isDemo);
+    el.regenStepBtn.disabled = state.isGenerating || !step.imageUrl;
+
+    renderLegend(step);
+    applyOverlays();
+  }
+
+  function applyOverlays() {
+    el.toggleGridBtn.classList.toggle('is-active', state.gridEnabled);
+    el.toggleGridBtn.setAttribute('aria-pressed', String(state.gridEnabled));
+    el.gridSizeSelect.hidden = !state.gridEnabled;
+    el.gridOverlay.classList.toggle('is-visible', state.gridEnabled);
+    el.gridOverlay.classList.toggle('is-4x4', state.gridSize === 4);
+
+    el.toggleOverlayBtn.classList.toggle('is-active', state.overlayEnabled);
+    el.toggleOverlayBtn.setAttribute('aria-pressed', String(state.overlayEnabled));
+    el.overlayOpacityWrap.hidden = !state.overlayEnabled;
+    el.overlayImg.style.opacity = state.overlayEnabled ? String(state.overlayOpacity / 100) : '0';
+    el.overlayOpacityVal.textContent = state.overlayOpacity + ' %';
+  }
+
+  function renderSheetView() {
+    el.sheetGrid.innerHTML = '';
+    if (!state.tutorial) return;
+
+    // Case 0 : photo / modèle de référence
+    var refTile = document.createElement('article');
+    refTile.className = 'sheet-tile';
+    refTile.innerHTML =
+      '<div class="sheet-tile-img">' +
+      '<span class="sheet-tile-num is-ref">Modèle</span>' +
+      '<img src="' + state.tutorial.referenceImage + '" alt="Modèle de référence" />' +
+      '</div>' +
+      '<div class="sheet-tile-body">' +
+      '<h3 class="sheet-tile-title">' + escapeHtml(state.tutorial.subject) + '</h3>' +
+      '<p class="sheet-tile-text">' + escapeHtml(state.tutorial.proportionTip || '') + '</p>' +
+      '</div>';
+    el.sheetGrid.appendChild(refTile);
+
+    state.tutorial.steps.forEach(function (step, idx) {
+      var tile = document.createElement('article');
+      tile.className = 'sheet-tile';
+      tile.style.cursor = 'pointer';
+
+      var imgBox = document.createElement('div');
+      imgBox.className = 'sheet-tile-img';
+      var num = document.createElement('span');
+      num.className = 'sheet-tile-num';
+      num.textContent = 'Étape ' + (idx + 1);
+      imgBox.appendChild(num);
+
+      if (step.imageUrl) {
+        var img = document.createElement('img');
+        img.src = step.imageUrl;
+        img.alt = 'Étape ' + (idx + 1) + ' : ' + step.title;
+        imgBox.appendChild(img);
+      } else {
+        var ph = document.createElement('span');
+        ph.className = 'step-thumb-placeholder';
+        ph.textContent = step.loading ? 'Génération…' : 'En attente';
+        imgBox.appendChild(ph);
+      }
+
+      var body = document.createElement('div');
+      body.className = 'sheet-tile-body';
+      var h = document.createElement('h3');
+      h.className = 'sheet-tile-title';
+      h.textContent = step.title;
+      var p = document.createElement('p');
+      p.className = 'sheet-tile-text';
+      p.textContent = step.instruction;
+      body.appendChild(h);
+      body.appendChild(p);
+
+      tile.appendChild(imgBox);
+      tile.appendChild(body);
+      tile.addEventListener('click', function () {
+        state.currentStepIndex = idx;
+        setViewMode('step');
+      });
+      el.sheetGrid.appendChild(tile);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode === 'sheet' ? 'sheet' : 'step';
+    var isStep = state.viewMode === 'step';
+    el.tabStep.classList.toggle('is-active', isStep);
+    el.tabStep.setAttribute('aria-selected', String(isStep));
+    el.tabSheet.classList.toggle('is-active', !isStep);
+    el.tabSheet.setAttribute('aria-selected', String(!isStep));
+    el.stepView.hidden = !isStep;
+    el.sheetView.hidden = isStep;
+    if (!isStep) {
+      renderSheetView();
+    } else {
+      renderCurrentStep();
+      renderStepStrip();
+    }
+  }
+
+  function renderAll() {
+    renderDemoCards();
+    renderHeaderInfo();
+    renderStepStrip();
+    renderCurrentStep();
+    renderSheetView();
+    syncSettingsUI();
+  }
+
+  /* ==================== Pipeline de génération IA ==================== */
+  function setGeneratingUI(active) {
+    state.isGenerating = active;
+    el.generateBtn.disabled = active;
+    el.cancelBtn.hidden = !active;
+    el.regenStepBtn.disabled = active;
+  }
+
+  async function startGeneration() {
+    if (state.isGenerating) return;
+    if (!state.uploadedImage) {
+      setStatus(el.statusBanner, 'error', 'Importez d’abord une photo (ou prenez-en une) avant de lancer la génération.');
+      el.dropZone.focus();
+      return;
+    }
+    var apiKey = getActiveApiKey();
+    if (!apiKey) {
+      openApiModal();
+      setStatus(el.apiTestStatus, 'info', 'Ajoutez votre clé API pour décomposer votre photo avec l’IA.');
+      return;
+    }
+
+    var provider = state.settings.provider;
+    var visionModel = state.settings.visionModels[provider];
+    var imageModel = state.settings.imageModels[provider];
+    var numSteps = state.settings.numSteps;
+    var difficulty = state.settings.difficulty;
+    var highlightColor = state.settings.highlightColor;
+
+    var controller = new AbortController();
+    state.abortController = controller;
+    setGeneratingUI(true);
+    setStatus(el.statusBanner, '', '');
+    setProgress(8, 'Phase 1/2 : Analyse du sujet…', 'L’IA découpe votre photo en ' + numSteps + ' étapes pédagogiques.');
+
+    try {
+      var plan = await window.CroquisAI.planDrawingSteps({
+        provider: provider,
+        apiKey: apiKey,
+        visionModel: visionModel,
+        imageBase64: state.uploadedImage.base64,
+        mimeType: state.uploadedImage.mimeType,
+        numSteps: numSteps,
+        difficulty: difficulty,
+        highlightColor: highlightColor,
+        signal: controller.signal
+      });
+
+      state.tutorial = {
+        id: 'ai_' + Date.now(),
+        isDemo: false,
+        subject: plan.subject,
+        subjectCategory: plan.subjectCategory,
+        proportionTip: plan.proportionTip,
+        referenceImage: state.uploadedImage.dataUrl,
+        originalImage: {
+          base64: state.uploadedImage.base64,
+          mimeType: state.uploadedImage.mimeType,
+          dataUrl: state.uploadedImage.dataUrl
+        },
+        highlightColor: highlightColor,
+        difficulty: difficulty,
+        provider: provider,
+        imageModel: imageModel,
+        steps: plan.steps.map(function (s, idx) {
+          return Object.assign({}, s, { loading: idx === 0 });
+        })
+      };
+      state.currentStepIndex = 0;
+      renderAll();
+
+      var previousImage = null;
+      var total = state.tutorial.steps.length;
+
+      for (var i = 0; i < total; i++) {
+        var step = state.tutorial.steps[i];
+        step.loading = true;
+        state.currentStepIndex = i;
+        renderStepStrip();
+        renderCurrentStep();
+
+        var pct = 18 + (i / total) * 80;
+        setProgress(
+          pct,
+          'Phase 2/2 : Dessin de l’étape ' + (i + 1) + ' / ' + total,
+          step.title
+        );
+
+        var imgResult = await window.CroquisAI.generateStepImage({
+          provider: provider,
+          apiKey: apiKey,
+          imageModel: imageModel,
+          originalImage: state.tutorial.originalImage,
+          previousStepImage: previousImage,
+          stepPlan: step,
+          stepIndex: i,
+          totalSteps: total,
+          highlightColor: highlightColor,
+          difficulty: difficulty,
+          signal: controller.signal
+        });
+
+        step.loading = false;
+        step.imageUrl = imgResult.dataUrl;
+        step.imageBase64 = imgResult.base64;
+        step.imageMimeType = imgResult.mimeType;
+
+        previousImage = imgResult.base64
+          ? { base64: imgResult.base64, mimeType: imgResult.mimeType || 'image/png' }
+          : null;
+
+        renderStepStrip();
+        renderCurrentStep();
+        if (state.viewMode === 'sheet') renderSheetView();
+      }
+
+      setProgress(100, 'Terminé !', 'Votre tutoriel en ' + total + ' étapes est prêt.');
+      setStatus(el.statusBanner, 'success', 'Tutoriel généré avec succès ! Naviguez entre les étapes ou exportez la planche.');
+      state.currentStepIndex = 0;
+      renderStepStrip();
+      renderCurrentStep();
+      renderSheetView();
+      setTimeout(hideProgress, 2400);
+    } catch (err) {
+      if (state.tutorial && state.tutorial.steps) {
+        state.tutorial.steps.forEach(function (s) { s.loading = false; });
+        renderStepStrip();
+        renderCurrentStep();
+      }
+      hideProgress();
+      if (err && err.name === 'AbortError') {
+        setStatus(el.statusBanner, 'info', 'Génération annulée.');
+      } else {
+        setStatus(el.statusBanner, 'error', err.message || 'Une erreur est survenue pendant la génération.');
+      }
+    } finally {
+      state.abortController = null;
+      setGeneratingUI(false);
+    }
+  }
+
+  async function regenerateCurrentStep() {
+    if (state.isGenerating || !state.tutorial || state.tutorial.isDemo) return;
+    var apiKey = getActiveApiKey();
+    if (!apiKey) {
+      openApiModal();
+      return;
+    }
+
+    var idx = state.currentStepIndex;
+    var step = state.tutorial.steps[idx];
+    var prev = idx > 0 ? state.tutorial.steps[idx - 1] : null;
+    var previousImage = prev && prev.imageBase64
+      ? { base64: prev.imageBase64, mimeType: prev.imageMimeType || 'image/png' }
+      : null;
+
+    var controller = new AbortController();
+    state.abortController = controller;
+    setGeneratingUI(true);
+    step.loading = true;
+    renderCurrentStep();
+    renderStepStrip();
+    setStatus(el.statusBanner, '', '');
+
+    try {
+      var imgResult = await window.CroquisAI.generateStepImage({
+        provider: state.settings.provider,
+        apiKey: apiKey,
+        imageModel: state.settings.imageModels[state.settings.provider],
+        originalImage: state.tutorial.originalImage,
+        previousStepImage: previousImage,
+        stepPlan: step,
+        stepIndex: idx,
+        totalSteps: state.tutorial.steps.length,
+        highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+        difficulty: state.tutorial.difficulty || state.settings.difficulty,
+        extraNote: el.regenNote.value,
+        signal: controller.signal
+      });
+
+      step.imageUrl = imgResult.dataUrl;
+      step.imageBase64 = imgResult.base64;
+      step.imageMimeType = imgResult.mimeType;
+      el.regenNote.value = '';
+      showToast('Étape ' + (idx + 1) + ' régénérée !');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        setStatus(el.statusBanner, 'error', err.message || 'Impossible de régénérer cette étape.');
+      }
+    } finally {
+      step.loading = false;
+      state.abortController = null;
+      setGeneratingUI(false);
+      renderCurrentStep();
+      renderStepStrip();
+      if (state.viewMode === 'sheet') renderSheetView();
+    }
+  }
+
+  /* ==================== Exports PNG ==================== */
+  function loadHtmlImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('Impossible de charger une image pour l’export.')); };
+      img.src = src;
+    });
+  }
+
+  function triggerDownload(dataUrl, filename) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function slugify(str) {
+    return String(str || 'croquis')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'croquis';
+  }
+
+  async function downloadCurrentStepPng() {
+    if (!state.tutorial) return;
+    var step = state.tutorial.steps[state.currentStepIndex];
+    if (!step || !step.imageUrl) return;
+    try {
+      var img = await loadHtmlImage(step.imageUrl);
+      var canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1024;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      var scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+      var dw = img.width * scale;
+      var dh = img.height * scale;
+      ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+      var fname = slugify(state.tutorial.subject) + '-etape-' + (state.currentStepIndex + 1) + '.png';
+      triggerDownload(canvas.toDataURL('image/png'), fname);
+      showToast('Image téléchargée : ' + fname);
+    } catch (err) {
+      setStatus(el.statusBanner, 'error', err.message || 'Échec du téléchargement de l’étape.');
+    }
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    var words = String(text || '').split(/\s+/);
+    var line = '';
+    var lines = [];
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = words[i];
+        if (lines.length === maxLines - 1) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line) {
+      if (lines.length === maxLines - 1 && i < words.length - 1) {
+        line = line.replace(/[.,;:]?$/, '') + '…';
+      }
+      lines.push(line);
+    }
+    lines.forEach(function (ln, idx) {
+      ctx.fillText(ln, x, y + idx * lineHeight);
+    });
+  }
+
+  async function exportSheetPng() {
+    if (!state.tutorial) return;
+    var readySteps = state.tutorial.steps.filter(function (s) { return Boolean(s.imageUrl); });
+    if (!readySteps.length) {
+      showToast('Aucune étape prête à exporter pour le moment.');
+      return;
+    }
+
+    try {
+      showToast('Préparation de la planche PNG…');
+      var cards = [
+        {
+          badge: 'MODÈLE',
+          badgeColor: '#C24D2C',
+          title: state.tutorial.subject,
+          text: state.tutorial.proportionTip || '',
+          src: state.tutorial.referenceImage
+        }
+      ];
+      readySteps.forEach(function (s, idx) {
+        cards.push({
+          badge: 'ÉTAPE ' + (idx + 1),
+          badgeColor: '#1F1C18',
+          title: s.title,
+          text: s.instruction,
+          src: s.imageUrl
+        });
+      });
+
+      var cols = 3;
+      var rows = Math.ceil(cards.length / cols);
+      var pad = 48;
+      var gap = 28;
+      var cardW = 460;
+      var imgSize = 420;
+      var textH = 128;
+      var cardH = 20 + imgSize + textH;
+      var headerH = 140;
+
+      var totalW = pad * 2 + cols * cardW + (cols - 1) * gap;
+      var totalH = headerH + rows * cardH + (rows - 1) * gap + pad + 24;
+
+      var canvas = document.createElement('canvas');
+      canvas.width = totalW;
+      canvas.height = totalH;
+      var ctx = canvas.getContext('2d');
+
+      // Fond papier chaud
+      ctx.fillStyle = '#FAF6F0';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      // En-tête
+      ctx.fillStyle = '#1F1C18';
+      ctx.font = 'bold 42px Georgia, serif';
+      ctx.fillText('Atelier Croquis — ' + state.tutorial.subject, pad, 68);
+      ctx.fillStyle = '#6A6157';
+      ctx.font = '21px system-ui, -apple-system, sans-serif';
+      wrapCanvasText(ctx, state.tutorial.proportionTip || '', pad, 106, totalW - pad * 2, 26, 2);
+
+      // Chargement de toutes les images
+      var loadedImgs = await Promise.all(
+        cards.map(function (c) {
+          return loadHtmlImage(c.src).catch(function () { return null; });
+        })
+      );
+
+      cards.forEach(function (card, index) {
+        var col = index % cols;
+        var row = Math.floor(index / cols);
+        var x = pad + col * (cardW + gap);
+        var y = headerH + row * (cardH + gap);
+
+        // Carte
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#E6DDD0';
+        ctx.lineWidth = 2;
+        roundRect(ctx, x, y, cardW, cardH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // Image centrée
+        var img = loadedImgs[index];
+        var ix = x + 20;
+        var iy = y + 18;
+        if (img) {
+          var sc = Math.min(imgSize / img.width, imgSize / img.height);
+          var dw = img.width * sc;
+          var dh = img.height * sc;
+          ctx.drawImage(img, ix + (imgSize - dw) / 2, iy + (imgSize - dh) / 2, dw, dh);
+        }
+
+        // Séparateur
+        ctx.strokeStyle = '#EFE8DC';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 16, y + imgSize + 20);
+        ctx.lineTo(x + cardW - 16, y + imgSize + 20);
+        ctx.stroke();
+
+        // Badge
+        ctx.fillStyle = card.badgeColor;
+        roundRect(ctx, x + 16, y + 16, card.badge.length > 6 ? 104 : 92, 30, 15);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(card.badge, x + 16 + (card.badge.length > 6 ? 52 : 46), y + 36);
+        ctx.textAlign = 'left';
+
+        // Titre & consigne
+        ctx.fillStyle = '#1F1C18';
+        ctx.font = 'bold 21px Georgia, serif';
+        ctx.fillText(card.title, x + 20, y + imgSize + 52, cardW - 40);
+
+        ctx.fillStyle = '#554E45';
+        ctx.font = '16px system-ui, -apple-system, sans-serif';
+        wrapCanvasText(ctx, card.text, x + 20, y + imgSize + 78, cardW - 40, 22, 3);
+      });
+
+      var fname = 'planche-' + slugify(state.tutorial.subject) + '.png';
+      triggerDownload(canvas.toDataURL('image/png'), fname);
+      showToast('Planche PNG exportée : ' + fname);
+    } catch (err) {
+      setStatus(el.statusBanner, 'error', err.message || 'Échec de l’export de la planche PNG.');
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ==================== Modale API ==================== */
+  function populateModelSelect(selectEl, customWrap, customInput, models, selectedId) {
+    selectEl.innerHTML = '';
+    var found = false;
+    models.forEach(function (m) {
+      var opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      if (m.id === selectedId) found = true;
+      selectEl.appendChild(opt);
+    });
+    var customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = 'Autre modèle personnalisé…';
+    selectEl.appendChild(customOpt);
+
+    if (found || !selectedId) {
+      selectEl.value = found ? selectedId : models[0].id;
+      customWrap.hidden = true;
+      customInput.value = '';
+    } else {
+      selectEl.value = '__custom__';
+      customWrap.hidden = false;
+      customInput.value = selectedId;
+    }
+  }
+
+  function refreshModalForProvider(provider) {
+    state.modalProvider = provider === 'openai' ? 'openai' : 'gemini';
+    var meta = window.CroquisAI.PROVIDERS[state.modalProvider];
+
+    Array.prototype.forEach.call(el.apiModal.querySelectorAll('.provider-card'), function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.provider === state.modalProvider);
+    });
+
+    el.apiProviderName.textContent = meta.label;
+    el.apiEndpointHint.textContent = meta.label;
+    el.apiKeyInput.placeholder = meta.apiKeyPlaceholder;
+    el.apiKeyInput.value = state.settings.keys[state.modalProvider] || '';
+    el.apiKeyLink.href = meta.apiKeyUrl;
+
+    populateModelSelect(
+      el.visionModelSelect,
+      el.visionCustomWrap,
+      el.visionModelCustom,
+      meta.visionModels,
+      state.settings.visionModels[state.modalProvider]
+    );
+    populateModelSelect(
+      el.imageModelSelect,
+      el.imageCustomWrap,
+      el.imageModelCustom,
+      meta.imageModels,
+      state.settings.imageModels[state.modalProvider]
+    );
+    setStatus(el.apiTestStatus, '', '');
+  }
+
+  function openApiModal() {
+    el.apiModal.hidden = false;
+    el.apiKeyInput.type = 'password';
+    el.toggleKeyVisBtn.textContent = 'Afficher';
+    refreshModalForProvider(state.settings.provider);
+    el.apiKeyInput.focus();
+  }
+
+  function closeApiModal() {
+    el.apiModal.hidden = true;
+  }
+
+  function readModalModels() {
+    var vision = el.visionModelSelect.value === '__custom__'
+      ? el.visionModelCustom.value.trim()
+      : el.visionModelSelect.value;
+    var image = el.imageModelSelect.value === '__custom__'
+      ? el.imageModelCustom.value.trim()
+      : el.imageModelSelect.value;
+    return { vision: vision, image: image };
+  }
+
+  /* ==================== Écouteurs d'événements ==================== */
+  function bindEvents() {
+    // Modale API
+    el.openApiBtn.addEventListener('click', openApiModal);
+    el.calloutApiBtn.addEventListener('click', openApiModal);
+    el.closeApiBtn.addEventListener('click', closeApiModal);
+    el.apiModal.addEventListener('click', function (e) {
+      if (e.target === el.apiModal) closeApiModal();
+    });
+
+    Array.prototype.forEach.call(el.apiModal.querySelectorAll('.provider-card'), function (btn) {
+      btn.addEventListener('click', function () {
+        refreshModalForProvider(btn.dataset.provider);
+      });
+    });
+
+    el.toggleKeyVisBtn.addEventListener('click', function () {
+      var showing = el.apiKeyInput.type === 'text';
+      el.apiKeyInput.type = showing ? 'password' : 'text';
+      el.toggleKeyVisBtn.textContent = showing ? 'Afficher' : 'Masquer';
+    });
+
+    el.visionModelSelect.addEventListener('change', function () {
+      el.visionCustomWrap.hidden = el.visionModelSelect.value !== '__custom__';
+    });
+    el.imageModelSelect.addEventListener('change', function () {
+      el.imageCustomWrap.hidden = el.imageModelSelect.value !== '__custom__';
+    });
+
+    el.testApiBtn.addEventListener('click', async function () {
+      var key = el.apiKeyInput.value.trim();
+      el.testApiBtn.disabled = true;
+      setStatus(el.apiTestStatus, 'info', 'Test de la connexion en cours…');
+      var res = await window.CroquisAI.testApiConnection({
+        provider: state.modalProvider,
+        apiKey: key
+      });
+      el.testApiBtn.disabled = false;
+      setStatus(el.apiTestStatus, res.ok ? 'success' : 'error', res.message);
+    });
+
+    el.saveApiBtn.addEventListener('click', function () {
+      var p = state.modalProvider;
+      var meta = window.CroquisAI.PROVIDERS[p];
+      var chosen = readModalModels();
+      state.settings.provider = p;
+      state.settings.keys[p] = el.apiKeyInput.value.trim();
+      state.settings.visionModels[p] = chosen.vision || meta.defaultVisionModel;
+      state.settings.imageModels[p] = chosen.image || meta.defaultImageModel;
+      saveSettings();
+      updateApiBadge();
+      closeApiModal();
+      showToast('Configuration ' + meta.shortLabel + ' enregistrée.');
+    });
+
+    el.clearApiBtn.addEventListener('click', function () {
+      var p = state.modalProvider;
+      state.settings.keys[p] = '';
+      el.apiKeyInput.value = '';
+      saveSettings();
+      updateApiBadge();
+      setStatus(el.apiTestStatus, 'info', 'Clé ' + window.CroquisAI.PROVIDERS[p].label + ' supprimée de ce navigateur.');
+    });
+
+    // Import photo
+    el.pickFileBtn.addEventListener('click', function () { el.fileInput.click(); });
+    el.changePhotoBtn.addEventListener('click', function () { el.fileInput.click(); });
+    el.pickCameraBtn.addEventListener('click', function () { el.cameraInput.click(); });
+    el.clearPhotoBtn.addEventListener('click', clearUploadedPhoto);
+
+    el.fileInput.addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) handleSelectedFile(e.target.files[0]);
+    });
+    el.cameraInput.addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) handleSelectedFile(e.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      el.dropZone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        el.dropZone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      el.dropZone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        el.dropZone.classList.remove('is-dragover');
+      });
+    });
+    el.dropZone.addEventListener('drop', function (e) {
+      var dt = e.dataTransfer;
+      if (dt && dt.files && dt.files[0]) handleSelectedFile(dt.files[0]);
+    });
+
+    // Paramètres
+    Array.prototype.forEach.call(el.stepsCountGroup.querySelectorAll('.seg-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.settings.numSteps = Number(btn.dataset.steps);
+        saveSettings();
+        syncSettingsUI();
+      });
+    });
+    Array.prototype.forEach.call(el.difficultyGroup.querySelectorAll('.seg-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.settings.difficulty = btn.dataset.difficulty;
+        saveSettings();
+        syncSettingsUI();
+      });
+    });
+    Array.prototype.forEach.call(el.highlightGroup.querySelectorAll('.swatch-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.settings.highlightColor = btn.dataset.color;
+        saveSettings();
+        syncSettingsUI();
+      });
+    });
+
+    // Génération / annulation / régénération
+    el.generateBtn.addEventListener('click', startGeneration);
+    el.cancelBtn.addEventListener('click', function () {
+      if (state.abortController) state.abortController.abort();
+    });
+    el.regenStepBtn.addEventListener('click', regenerateCurrentStep);
+
+    // Onglets de vue
+    el.tabStep.addEventListener('click', function () { setViewMode('step'); });
+    el.tabSheet.addEventListener('click', function () { setViewMode('sheet'); });
+
+    // Exports & impression
+    el.downloadStepBtn.addEventListener('click', downloadCurrentStepPng);
+    el.exportSheetBtn.addEventListener('click', exportSheetPng);
+    el.printBtn.addEventListener('click', function () {
+      setViewMode('sheet');
+      setTimeout(function () { window.print(); }, 80);
+    });
+
+    // Grille & calque photo
+    el.toggleGridBtn.addEventListener('click', function () {
+      state.gridEnabled = !state.gridEnabled;
+      applyOverlays();
+    });
+    el.gridSizeSelect.addEventListener('change', function () {
+      state.gridSize = Number(el.gridSizeSelect.value) === 4 ? 4 : 3;
+      applyOverlays();
+    });
+    el.toggleOverlayBtn.addEventListener('click', function () {
+      state.overlayEnabled = !state.overlayEnabled;
+      applyOverlays();
+    });
+    el.overlayOpacity.addEventListener('input', function () {
+      state.overlayOpacity = Number(el.overlayOpacity.value);
+      applyOverlays();
+    });
+
+    // Navigation étapes
+    el.prevStepBtn.addEventListener('click', function () {
+      if (state.currentStepIndex > 0) {
+        state.currentStepIndex--;
+        renderCurrentStep();
+        renderStepStrip();
+      }
+    });
+    el.nextStepBtn.addEventListener('click', function () {
+      if (state.tutorial && state.currentStepIndex < state.tutorial.steps.length - 1) {
+        state.currentStepIndex++;
+        renderCurrentStep();
+        renderStepStrip();
+      }
+    });
+
+    // Swipe tactile sur la feuille de croquis
+    var touchStartX = 0;
+    var touchStartY = 0;
+    el.sketchStage.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches[0]) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    el.sketchStage.addEventListener('touchend', function (e) {
+      if (!e.changedTouches || !e.changedTouches[0] || !state.tutorial) return;
+      var dx = e.changedTouches[0].clientX - touchStartX;
+      var dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0 && state.currentStepIndex < state.tutorial.steps.length - 1) {
+          state.currentStepIndex++;
+          renderCurrentStep();
+          renderStepStrip();
+        } else if (dx > 0 && state.currentStepIndex > 0) {
+          state.currentStepIndex--;
+          renderCurrentStep();
+          renderStepStrip();
+        }
+      }
+    }, { passive: true });
+
+    // Clavier
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.apiModal.hidden) {
+        closeApiModal();
+        return;
+      }
+      var tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden) return;
+      if (state.viewMode !== 'step' || !state.tutorial) return;
+
+      if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {
+        state.currentStepIndex--;
+        renderCurrentStep();
+        renderStepStrip();
+      } else if (e.key === 'ArrowRight' && state.currentStepIndex < state.tutorial.steps.length - 1) {
+        state.currentStepIndex++;
+        renderCurrentStep();
+        renderStepStrip();
+      }
+    });
+  }
+
+  /* ==================== Démarrage ==================== */
+  bindEvents();
+  loadDemo('gaulois');
+})();
+
+</script>
+</body>
+</html>

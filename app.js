@@ -1,0 +1,1325 @@
+/* Atelier Croquis — Logique principale de l'interface */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'atelier_croquis_settings_v1';
+
+  var PHASE_LABELS = {
+    construction: 'Construction',
+    silhouette: 'Silhouette',
+    structure: 'Structure',
+    details: 'Détails',
+    final: 'Encrage final'
+  };
+
+  function defaultSettings() {
+    return {
+      provider: 'gemini',
+      keys: { gemini: '', openai: '' },
+      visionModels: {
+        gemini: window.CroquisAI.PROVIDERS.gemini.defaultVisionModel,
+        openai: window.CroquisAI.PROVIDERS.openai.defaultVisionModel
+      },
+      imageModels: {
+        gemini: window.CroquisAI.PROVIDERS.gemini.defaultImageModel,
+        openai: window.CroquisAI.PROVIDERS.openai.defaultImageModel
+      },
+      numSteps: 5,
+      difficulty: 'beginner',
+      highlightColor: 'red'
+    };
+  }
+
+  function loadSettings() {
+    var base = defaultSettings();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      return {
+        provider: saved.provider === 'openai' ? 'openai' : 'gemini',
+        keys: {
+          gemini: (saved.keys && saved.keys.gemini) || '',
+          openai: (saved.keys && saved.keys.openai) || ''
+        },
+        visionModels: {
+          gemini: (saved.visionModels && saved.visionModels.gemini) || base.visionModels.gemini,
+          openai: (saved.visionModels && saved.visionModels.openai) || base.visionModels.openai
+        },
+        imageModels: {
+          gemini: (saved.imageModels && saved.imageModels.gemini) || base.imageModels.gemini,
+          openai: (saved.imageModels && saved.imageModels.openai) || base.imageModels.openai
+        },
+        numSteps: [4, 5, 6, 8].indexOf(Number(saved.numSteps)) !== -1 ? Number(saved.numSteps) : 5,
+        difficulty: saved.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
+        highlightColor: saved.highlightColor === 'blue' ? 'blue' : 'red'
+      };
+    } catch (_e) {
+      return base;
+    }
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+    } catch (_e) {
+      // Stockage indisponible
+    }
+  }
+
+  /* ==================== État global ==================== */
+  var state = {
+    settings: loadSettings(),
+    uploadedImage: null, // { dataUrl, base64, mimeType, width, height, name }
+    tutorial: null, // { id, isDemo, subject, subjectCategory, proportionTip, referenceImage, highlightColor, steps }
+    currentStepIndex: 0,
+    viewMode: 'step', // 'step' | 'sheet'
+    gridEnabled: false,
+    gridSize: 3,
+    overlayEnabled: false,
+    overlayOpacity: 35,
+    isGenerating: false,
+    abortController: null,
+    modalProvider: 'gemini'
+  };
+
+  /* ==================== Références DOM ==================== */
+  var el = {
+    openApiBtn: document.getElementById('open-api-btn'),
+    apiDot: document.getElementById('api-dot'),
+    apiBtnLabel: document.getElementById('api-btn-label'),
+
+    dropZone: document.getElementById('drop-zone'),
+    pickFileBtn: document.getElementById('pick-file-btn'),
+    pickCameraBtn: document.getElementById('pick-camera-btn'),
+    fileInput: document.getElementById('file-input'),
+    cameraInput: document.getElementById('camera-input'),
+    photoPreview: document.getElementById('photo-preview'),
+    photoPreviewImg: document.getElementById('photo-preview-img'),
+    photoPreviewName: document.getElementById('photo-preview-name'),
+    photoPreviewDims: document.getElementById('photo-preview-dims'),
+    changePhotoBtn: document.getElementById('change-photo-btn'),
+    clearPhotoBtn: document.getElementById('clear-photo-btn'),
+
+    stepsCountGroup: document.getElementById('steps-count-group'),
+    difficultyGroup: document.getElementById('difficulty-group'),
+    highlightGroup: document.getElementById('highlight-group'),
+
+    apiCallout: document.getElementById('api-callout'),
+    calloutApiBtn: document.getElementById('callout-api-btn'),
+    generateBtn: document.getElementById('generate-btn'),
+    cancelBtn: document.getElementById('cancel-btn'),
+    progressBox: document.getElementById('progress-box'),
+    progressTitle: document.getElementById('progress-title'),
+    progressPercent: document.getElementById('progress-percent'),
+    progressFill: document.getElementById('progress-fill'),
+    progressDetail: document.getElementById('progress-detail'),
+    statusBanner: document.getElementById('status-banner'),
+
+    demoList: document.getElementById('demo-list'),
+
+    subjectTitle: document.getElementById('subject-title'),
+    modeTag: document.getElementById('mode-tag'),
+    proportionTip: document.getElementById('proportion-tip'),
+    tabStep: document.getElementById('tab-step'),
+    tabSheet: document.getElementById('tab-sheet'),
+    downloadStepBtn: document.getElementById('download-step-btn'),
+    exportSheetBtn: document.getElementById('export-sheet-btn'),
+    printBtn: document.getElementById('print-btn'),
+
+    stepStrip: document.getElementById('step-strip'),
+    stepView: document.getElementById('step-view'),
+    sheetView: document.getElementById('sheet-view'),
+    sheetGrid: document.getElementById('sheet-grid'),
+
+    toggleGridBtn: document.getElementById('toggle-grid-btn'),
+    gridSizeSelect: document.getElementById('grid-size-select'),
+    toggleOverlayBtn: document.getElementById('toggle-overlay-btn'),
+    overlayOpacityWrap: document.getElementById('overlay-opacity-wrap'),
+    overlayOpacity: document.getElementById('overlay-opacity'),
+    overlayOpacityVal: document.getElementById('overlay-opacity-val'),
+    stepPhaseInline: document.getElementById('step-phase-inline'),
+
+    sketchStage: document.getElementById('sketch-stage'),
+    stageImg: document.getElementById('stage-img'),
+    overlayImg: document.getElementById('overlay-img'),
+    gridOverlay: document.getElementById('grid-overlay'),
+    stageLoader: document.getElementById('stage-loader'),
+    stageLoaderText: document.getElementById('stage-loader-text'),
+    prevStepBtn: document.getElementById('prev-step-btn'),
+    nextStepBtn: document.getElementById('next-step-btn'),
+    stepCounter: document.getElementById('step-counter'),
+    legendRow: document.getElementById('legend-row'),
+
+    stepPhaseBadge: document.getElementById('step-phase-badge'),
+    stepHeading: document.getElementById('step-heading'),
+    stepInstruction: document.getElementById('step-instruction'),
+    elementsBox: document.getElementById('elements-box'),
+    elementTags: document.getElementById('element-tags'),
+    tipBox: document.getElementById('tip-box'),
+    stepTip: document.getElementById('step-tip'),
+    regenBox: document.getElementById('regen-box'),
+    regenNote: document.getElementById('regen-note'),
+    regenStepBtn: document.getElementById('regen-step-btn'),
+    refMiniImg: document.getElementById('ref-mini-img'),
+
+    apiModal: document.getElementById('api-modal'),
+    closeApiBtn: document.getElementById('close-api-btn'),
+    apiProviderName: document.getElementById('api-provider-name'),
+    apiKeyInput: document.getElementById('api-key-input'),
+    toggleKeyVisBtn: document.getElementById('toggle-key-vis-btn'),
+    apiEndpointHint: document.getElementById('api-endpoint-hint'),
+    apiKeyLink: document.getElementById('api-key-link'),
+    visionModelSelect: document.getElementById('vision-model-select'),
+    visionCustomWrap: document.getElementById('vision-custom-wrap'),
+    visionModelCustom: document.getElementById('vision-model-custom'),
+    imageModelSelect: document.getElementById('image-model-select'),
+    imageCustomWrap: document.getElementById('image-custom-wrap'),
+    imageModelCustom: document.getElementById('image-model-custom'),
+    apiTestStatus: document.getElementById('api-test-status'),
+    clearApiBtn: document.getElementById('clear-api-btn'),
+    testApiBtn: document.getElementById('test-api-btn'),
+    saveApiBtn: document.getElementById('save-api-btn'),
+
+    toast: document.getElementById('toast')
+  };
+
+  /* ==================== Notifications & helpers ==================== */
+  var toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.toast.hidden = true;
+    }, 2800);
+  }
+
+  function setStatus(target, kind, message) {
+    if (!message) {
+      target.hidden = true;
+      target.textContent = '';
+      target.className = 'status-banner';
+      return;
+    }
+    target.hidden = false;
+    target.textContent = message;
+    target.className = 'status-banner is-' + kind;
+  }
+
+  function setProgress(percent, title, detail) {
+    el.progressBox.hidden = false;
+    var p = Math.max(0, Math.min(100, Math.round(percent)));
+    el.progressFill.style.width = p + '%';
+    el.progressPercent.textContent = p + ' %';
+    if (title) el.progressTitle.textContent = title;
+    el.progressDetail.textContent = detail || '';
+  }
+
+  function hideProgress() {
+    el.progressBox.hidden = true;
+    el.progressFill.style.width = '0%';
+  }
+
+  function getActiveApiKey() {
+    return (state.settings.keys[state.settings.provider] || '').trim();
+  }
+
+  function updateApiBadge() {
+    var providerMeta = window.CroquisAI.PROVIDERS[state.settings.provider];
+    var hasKey = Boolean(getActiveApiKey());
+    el.apiDot.classList.toggle('is-ready', hasKey);
+    el.apiBtnLabel.textContent = hasKey ? providerMeta.shortLabel + ' connecté' : 'Configurer l’API';
+    el.apiCallout.hidden = hasKey;
+  }
+
+  function syncSettingsUI() {
+    Array.prototype.forEach.call(el.stepsCountGroup.querySelectorAll('.seg-btn'), function (b) {
+      b.classList.toggle('is-active', Number(b.dataset.steps) === state.settings.numSteps);
+    });
+    Array.prototype.forEach.call(el.difficultyGroup.querySelectorAll('.seg-btn'), function (b) {
+      b.classList.toggle('is-active', b.dataset.difficulty === state.settings.difficulty);
+    });
+    Array.prototype.forEach.call(el.highlightGroup.querySelectorAll('.swatch-btn'), function (b) {
+      b.classList.toggle('is-active', b.dataset.color === state.settings.highlightColor);
+    });
+    updateApiBadge();
+  }
+
+  /* ==================== Gestion des exemples démo ==================== */
+  function renderDemoCards() {
+    el.demoList.innerHTML = '';
+    Object.keys(window.CROQUIS_DEMOS).forEach(function (id) {
+      var demo = window.CROQUIS_DEMOS[id];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'demo-card' + (state.tutorial && state.tutorial.id === demo.id && state.tutorial.isDemo ? ' is-active' : '');
+      btn.setAttribute('data-demo-id', demo.id);
+
+      var img = document.createElement('img');
+      img.src = demo.referenceImage;
+      img.alt = demo.shortTitle;
+
+      var title = document.createElement('span');
+      title.className = 'demo-card-title';
+      title.textContent = demo.shortTitle;
+
+      var sub = document.createElement('span');
+      sub.className = 'demo-card-sub';
+      sub.textContent = demo.steps.length + ' étapes';
+
+      btn.appendChild(img);
+      btn.appendChild(title);
+      btn.appendChild(sub);
+      btn.addEventListener('click', function () {
+        if (state.isGenerating) return;
+        loadDemo(demo.id);
+      });
+      el.demoList.appendChild(btn);
+    });
+  }
+
+  function loadDemo(demoId) {
+    var src = window.CROQUIS_DEMOS[demoId];
+    if (!src) return;
+    state.tutorial = {
+      id: src.id,
+      isDemo: true,
+      subject: src.subject,
+      subjectCategory: src.subjectCategory,
+      proportionTip: src.proportionTip,
+      referenceImage: src.referenceImage,
+      highlightColor: src.highlightColor || 'red',
+      steps: src.steps.map(function (s) {
+        return Object.assign({}, s);
+      })
+    };
+    state.currentStepIndex = 0;
+    setStatus(el.statusBanner, '', '');
+    renderAll();
+  }
+
+  /* ==================== Import de photo ==================== */
+  function handleSelectedFile(file) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+      setStatus(el.statusBanner, 'error', 'Veuillez sélectionner un fichier image valide (JPG, PNG ou WebP).');
+      return;
+    }
+    setStatus(el.statusBanner, '', '');
+    window.CroquisAI.prepareImageForApi(file, 1024)
+      .then(function (imgInfo) {
+        state.uploadedImage = {
+          dataUrl: imgInfo.dataUrl,
+          base64: imgInfo.base64,
+          mimeType: imgInfo.mimeType,
+          width: imgInfo.width,
+          height: imgInfo.height,
+          name: file.name || 'photo.jpg'
+        };
+        el.dropZone.hidden = true;
+        el.photoPreview.hidden = false;
+        el.photoPreviewImg.src = imgInfo.dataUrl;
+        el.photoPreviewName.textContent = state.uploadedImage.name;
+        el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Prête';
+        showToast('Photo chargée ! Cliquez sur « Générer les étapes avec l’IA ».');
+      })
+      .catch(function (err) {
+        setStatus(el.statusBanner, 'error', err.message || 'Impossible de préparer cette image.');
+      });
+  }
+
+  function clearUploadedPhoto() {
+    state.uploadedImage = null;
+    el.fileInput.value = '';
+    el.cameraInput.value = '';
+    el.photoPreview.hidden = true;
+    el.dropZone.hidden = false;
+  }
+
+  /* ==================== Rendu de l'atelier ==================== */
+  function renderHeaderInfo() {
+    if (!state.tutorial) return;
+    el.subjectTitle.textContent = state.tutorial.subject;
+    el.proportionTip.textContent = state.tutorial.proportionTip || '';
+    if (state.tutorial.isDemo) {
+      el.modeTag.textContent = 'Mode Démo';
+      el.modeTag.className = 'mode-tag';
+    } else {
+      el.modeTag.textContent = 'Généré par IA';
+      el.modeTag.className = 'mode-tag is-ai';
+    }
+    el.refMiniImg.src = state.tutorial.referenceImage || '';
+    el.overlayImg.src = state.tutorial.referenceImage || '';
+  }
+
+  function renderStepStrip() {
+    el.stepStrip.innerHTML = '';
+    if (!state.tutorial) return;
+    state.tutorial.steps.forEach(function (step, idx) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'step-thumb' + (idx === state.currentStepIndex ? ' is-active' : '');
+      btn.setAttribute('aria-current', idx === state.currentStepIndex ? 'step' : 'false');
+
+      var canvas = document.createElement('div');
+      canvas.className = 'step-thumb-canvas';
+
+      var badge = document.createElement('span');
+      badge.className = 'step-thumb-badge';
+      badge.textContent = String(idx + 1);
+
+      if (step.imageUrl) {
+        var img = document.createElement('img');
+        img.src = step.imageUrl;
+        img.alt = 'Étape ' + (idx + 1) + ' : ' + step.title;
+        canvas.appendChild(img);
+      } else {
+        var ph = document.createElement('span');
+        ph.className = 'step-thumb-placeholder';
+        ph.textContent = step.loading ? 'Dessin…' : 'En attente';
+        canvas.appendChild(ph);
+      }
+      canvas.appendChild(badge);
+
+      var title = document.createElement('span');
+      title.className = 'step-thumb-title';
+      title.textContent = step.title;
+
+      btn.appendChild(canvas);
+      btn.appendChild(title);
+      btn.addEventListener('click', function () {
+        state.currentStepIndex = idx;
+        renderCurrentStep();
+        renderStepStrip();
+      });
+      el.stepStrip.appendChild(btn);
+    });
+  }
+
+  function renderLegend(step) {
+    el.legendRow.innerHTML = '';
+    var hlColor = (state.tutorial && state.tutorial.highlightColor) || state.settings.highlightColor;
+    var hlLabel = hlColor === 'blue' ? 'bleu crayon' : 'rouge carmin';
+    var hlClass = hlColor === 'blue' ? 'is-new-blue' : 'is-new-red';
+
+    var items = [];
+    if (step.phase === 'construction') {
+      items.push({ cls: state.tutorial && state.tutorial.isDemo ? 'is-new-blue' : hlClass, text: 'Formes géométriques et axes à tracer légèrement' });
+    } else if (step.phase === 'final') {
+      items.push({ cls: 'is-ink', text: 'Trait noir définitif (guides effacés)' });
+    } else {
+      items.push({ cls: 'is-prev', text: 'Traits déjà tracés (repère)' });
+      items.push({ cls: hlClass, text: 'Nouveaux traits de cette étape (' + hlLabel + ')' });
+    }
+
+    items.forEach(function (it) {
+      var span = document.createElement('span');
+      span.className = 'legend-item';
+      var line = document.createElement('span');
+      line.className = 'legend-line ' + it.cls;
+      span.appendChild(line);
+      span.appendChild(document.createTextNode(it.text));
+      el.legendRow.appendChild(span);
+    });
+  }
+
+  function renderCurrentStep() {
+    if (!state.tutorial || !state.tutorial.steps.length) return;
+    var total = state.tutorial.steps.length;
+    if (state.currentStepIndex >= total) state.currentStepIndex = total - 1;
+    if (state.currentStepIndex < 0) state.currentStepIndex = 0;
+
+    var step = state.tutorial.steps[state.currentStepIndex];
+    var phaseText = PHASE_LABELS[step.phase] || 'Étape';
+
+    el.stepCounter.textContent = 'Étape ' + (state.currentStepIndex + 1) + ' / ' + total;
+    el.prevStepBtn.disabled = state.currentStepIndex === 0;
+    el.nextStepBtn.disabled = state.currentStepIndex === total - 1;
+
+    el.stepPhaseInline.textContent = phaseText;
+    el.stepPhaseInline.className = 'phase-label is-' + (step.phase || 'structure');
+    el.stepPhaseBadge.textContent = 'Étape ' + (state.currentStepIndex + 1) + ' · ' + phaseText;
+    el.stepPhaseBadge.className = 'phase-label is-' + (step.phase || 'structure');
+
+    el.stepHeading.textContent = step.title;
+    el.stepInstruction.textContent = step.instruction || 'Reproduisez délicatement les traits surlignés.';
+
+    // Éléments ajoutés
+    el.elementTags.innerHTML = '';
+    if (step.newElements && step.newElements.length) {
+      el.elementsBox.hidden = false;
+      step.newElements.forEach(function (name) {
+        var tag = document.createElement('span');
+        tag.className = 'element-tag';
+        tag.textContent = name;
+        el.elementTags.appendChild(tag);
+      });
+    } else {
+      el.elementsBox.hidden = true;
+    }
+
+    // Astuce
+    if (step.tip) {
+      el.tipBox.hidden = false;
+      el.stepTip.textContent = step.tip;
+    } else {
+      el.tipBox.hidden = true;
+    }
+
+    // Image & loader
+    if (step.imageUrl) {
+      el.stageImg.src = step.imageUrl;
+      el.stageImg.style.visibility = 'visible';
+      el.downloadStepBtn.disabled = false;
+    } else {
+      el.stageImg.removeAttribute('src');
+      el.stageImg.style.visibility = 'hidden';
+      el.downloadStepBtn.disabled = true;
+    }
+
+    if (step.loading) {
+      el.stageLoader.hidden = false;
+      el.stageLoaderText.textContent = 'Dessin de l’étape ' + (state.currentStepIndex + 1) + ' / ' + total + '…';
+    } else {
+      el.stageLoader.hidden = true;
+    }
+
+    // Régénération (uniquement hors démo)
+    el.regenBox.hidden = Boolean(state.tutorial.isDemo);
+    el.regenStepBtn.disabled = state.isGenerating || !step.imageUrl;
+
+    renderLegend(step);
+    applyOverlays();
+  }
+
+  function applyOverlays() {
+    el.toggleGridBtn.classList.toggle('is-active', state.gridEnabled);
+    el.toggleGridBtn.setAttribute('aria-pressed', String(state.gridEnabled));
+    el.gridSizeSelect.hidden = !state.gridEnabled;
+    el.gridOverlay.classList.toggle('is-visible', state.gridEnabled);
+    el.gridOverlay.classList.toggle('is-4x4', state.gridSize === 4);
+
+    el.toggleOverlayBtn.classList.toggle('is-active', state.overlayEnabled);
+    el.toggleOverlayBtn.setAttribute('aria-pressed', String(state.overlayEnabled));
+    el.overlayOpacityWrap.hidden = !state.overlayEnabled;
+    el.overlayImg.style.opacity = state.overlayEnabled ? String(state.overlayOpacity / 100) : '0';
+    el.overlayOpacityVal.textContent = state.overlayOpacity + ' %';
+  }
+
+  function renderSheetView() {
+    el.sheetGrid.innerHTML = '';
+    if (!state.tutorial) return;
+
+    // Case 0 : photo / modèle de référence
+    var refTile = document.createElement('article');
+    refTile.className = 'sheet-tile';
+    refTile.innerHTML =
+      '<div class="sheet-tile-img">' +
+      '<span class="sheet-tile-num is-ref">Modèle</span>' +
+      '<img src="' + state.tutorial.referenceImage + '" alt="Modèle de référence" />' +
+      '</div>' +
+      '<div class="sheet-tile-body">' +
+      '<h3 class="sheet-tile-title">' + escapeHtml(state.tutorial.subject) + '</h3>' +
+      '<p class="sheet-tile-text">' + escapeHtml(state.tutorial.proportionTip || '') + '</p>' +
+      '</div>';
+    el.sheetGrid.appendChild(refTile);
+
+    state.tutorial.steps.forEach(function (step, idx) {
+      var tile = document.createElement('article');
+      tile.className = 'sheet-tile';
+      tile.style.cursor = 'pointer';
+
+      var imgBox = document.createElement('div');
+      imgBox.className = 'sheet-tile-img';
+      var num = document.createElement('span');
+      num.className = 'sheet-tile-num';
+      num.textContent = 'Étape ' + (idx + 1);
+      imgBox.appendChild(num);
+
+      if (step.imageUrl) {
+        var img = document.createElement('img');
+        img.src = step.imageUrl;
+        img.alt = 'Étape ' + (idx + 1) + ' : ' + step.title;
+        imgBox.appendChild(img);
+      } else {
+        var ph = document.createElement('span');
+        ph.className = 'step-thumb-placeholder';
+        ph.textContent = step.loading ? 'Génération…' : 'En attente';
+        imgBox.appendChild(ph);
+      }
+
+      var body = document.createElement('div');
+      body.className = 'sheet-tile-body';
+      var h = document.createElement('h3');
+      h.className = 'sheet-tile-title';
+      h.textContent = step.title;
+      var p = document.createElement('p');
+      p.className = 'sheet-tile-text';
+      p.textContent = step.instruction;
+      body.appendChild(h);
+      body.appendChild(p);
+
+      tile.appendChild(imgBox);
+      tile.appendChild(body);
+      tile.addEventListener('click', function () {
+        state.currentStepIndex = idx;
+        setViewMode('step');
+      });
+      el.sheetGrid.appendChild(tile);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode === 'sheet' ? 'sheet' : 'step';
+    var isStep = state.viewMode === 'step';
+    el.tabStep.classList.toggle('is-active', isStep);
+    el.tabStep.setAttribute('aria-selected', String(isStep));
+    el.tabSheet.classList.toggle('is-active', !isStep);
+    el.tabSheet.setAttribute('aria-selected', String(!isStep));
+    el.stepView.hidden = !isStep;
+    el.sheetView.hidden = isStep;
+    if (!isStep) {
+      renderSheetView();
+    } else {
+      renderCurrentStep();
+      renderStepStrip();
+    }
+  }
+
+  function renderAll() {
+    renderDemoCards();
+    renderHeaderInfo();
+    renderStepStrip();
+    renderCurrentStep();
+    renderSheetView();
+    syncSettingsUI();
+  }
+
+  /* ==================== Pipeline de génération IA ==================== */
+  function setGeneratingUI(active) {
+    state.isGenerating = active;
+    el.generateBtn.disabled = active;
+    el.cancelBtn.hidden = !active;
+    el.regenStepBtn.disabled = active;
+  }
+
+  async function startGeneration() {
+    if (state.isGenerating) return;
+    if (!state.uploadedImage) {
+      setStatus(el.statusBanner, 'error', 'Importez d’abord une photo (ou prenez-en une) avant de lancer la génération.');
+      el.dropZone.focus();
+      return;
+    }
+    var apiKey = getActiveApiKey();
+    if (!apiKey) {
+      openApiModal();
+      setStatus(el.apiTestStatus, 'info', 'Ajoutez votre clé API pour décomposer votre photo avec l’IA.');
+      return;
+    }
+
+    var provider = state.settings.provider;
+    var visionModel = state.settings.visionModels[provider];
+    var imageModel = state.settings.imageModels[provider];
+    var numSteps = state.settings.numSteps;
+    var difficulty = state.settings.difficulty;
+    var highlightColor = state.settings.highlightColor;
+
+    var controller = new AbortController();
+    state.abortController = controller;
+    setGeneratingUI(true);
+    setStatus(el.statusBanner, '', '');
+    setProgress(8, 'Phase 1/2 : Analyse du sujet…', 'L’IA découpe votre photo en ' + numSteps + ' étapes pédagogiques.');
+
+    try {
+      var plan = await window.CroquisAI.planDrawingSteps({
+        provider: provider,
+        apiKey: apiKey,
+        visionModel: visionModel,
+        imageBase64: state.uploadedImage.base64,
+        mimeType: state.uploadedImage.mimeType,
+        numSteps: numSteps,
+        difficulty: difficulty,
+        highlightColor: highlightColor,
+        signal: controller.signal
+      });
+
+      state.tutorial = {
+        id: 'ai_' + Date.now(),
+        isDemo: false,
+        subject: plan.subject,
+        subjectCategory: plan.subjectCategory,
+        proportionTip: plan.proportionTip,
+        referenceImage: state.uploadedImage.dataUrl,
+        originalImage: {
+          base64: state.uploadedImage.base64,
+          mimeType: state.uploadedImage.mimeType,
+          dataUrl: state.uploadedImage.dataUrl
+        },
+        highlightColor: highlightColor,
+        difficulty: difficulty,
+        provider: provider,
+        imageModel: imageModel,
+        steps: plan.steps.map(function (s, idx) {
+          return Object.assign({}, s, { loading: idx === 0 });
+        })
+      };
+      state.currentStepIndex = 0;
+      renderAll();
+
+      var previousImage = null;
+      var total = state.tutorial.steps.length;
+
+      for (var i = 0; i < total; i++) {
+        var step = state.tutorial.steps[i];
+        step.loading = true;
+        state.currentStepIndex = i;
+        renderStepStrip();
+        renderCurrentStep();
+
+        var pct = 18 + (i / total) * 80;
+        setProgress(
+          pct,
+          'Phase 2/2 : Dessin de l’étape ' + (i + 1) + ' / ' + total,
+          step.title
+        );
+
+        var imgResult = await window.CroquisAI.generateStepImage({
+          provider: provider,
+          apiKey: apiKey,
+          imageModel: imageModel,
+          originalImage: state.tutorial.originalImage,
+          previousStepImage: previousImage,
+          stepPlan: step,
+          stepIndex: i,
+          totalSteps: total,
+          highlightColor: highlightColor,
+          difficulty: difficulty,
+          signal: controller.signal
+        });
+
+        step.loading = false;
+        step.imageUrl = imgResult.dataUrl;
+        step.imageBase64 = imgResult.base64;
+        step.imageMimeType = imgResult.mimeType;
+
+        previousImage = imgResult.base64
+          ? { base64: imgResult.base64, mimeType: imgResult.mimeType || 'image/png' }
+          : null;
+
+        renderStepStrip();
+        renderCurrentStep();
+        if (state.viewMode === 'sheet') renderSheetView();
+      }
+
+      setProgress(100, 'Terminé !', 'Votre tutoriel en ' + total + ' étapes est prêt.');
+      setStatus(el.statusBanner, 'success', 'Tutoriel généré avec succès ! Naviguez entre les étapes ou exportez la planche.');
+      state.currentStepIndex = 0;
+      renderStepStrip();
+      renderCurrentStep();
+      renderSheetView();
+      setTimeout(hideProgress, 2400);
+    } catch (err) {
+      if (state.tutorial && state.tutorial.steps) {
+        state.tutorial.steps.forEach(function (s) { s.loading = false; });
+        renderStepStrip();
+        renderCurrentStep();
+      }
+      hideProgress();
+      if (err && err.name === 'AbortError') {
+        setStatus(el.statusBanner, 'info', 'Génération annulée.');
+      } else {
+        setStatus(el.statusBanner, 'error', err.message || 'Une erreur est survenue pendant la génération.');
+      }
+    } finally {
+      state.abortController = null;
+      setGeneratingUI(false);
+    }
+  }
+
+  async function regenerateCurrentStep() {
+    if (state.isGenerating || !state.tutorial || state.tutorial.isDemo) return;
+    var apiKey = getActiveApiKey();
+    if (!apiKey) {
+      openApiModal();
+      return;
+    }
+
+    var idx = state.currentStepIndex;
+    var step = state.tutorial.steps[idx];
+    var prev = idx > 0 ? state.tutorial.steps[idx - 1] : null;
+    var previousImage = prev && prev.imageBase64
+      ? { base64: prev.imageBase64, mimeType: prev.imageMimeType || 'image/png' }
+      : null;
+
+    var controller = new AbortController();
+    state.abortController = controller;
+    setGeneratingUI(true);
+    step.loading = true;
+    renderCurrentStep();
+    renderStepStrip();
+    setStatus(el.statusBanner, '', '');
+
+    try {
+      var imgResult = await window.CroquisAI.generateStepImage({
+        provider: state.settings.provider,
+        apiKey: apiKey,
+        imageModel: state.settings.imageModels[state.settings.provider],
+        originalImage: state.tutorial.originalImage,
+        previousStepImage: previousImage,
+        stepPlan: step,
+        stepIndex: idx,
+        totalSteps: state.tutorial.steps.length,
+        highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+        difficulty: state.tutorial.difficulty || state.settings.difficulty,
+        extraNote: el.regenNote.value,
+        signal: controller.signal
+      });
+
+      step.imageUrl = imgResult.dataUrl;
+      step.imageBase64 = imgResult.base64;
+      step.imageMimeType = imgResult.mimeType;
+      el.regenNote.value = '';
+      showToast('Étape ' + (idx + 1) + ' régénérée !');
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        setStatus(el.statusBanner, 'error', err.message || 'Impossible de régénérer cette étape.');
+      }
+    } finally {
+      step.loading = false;
+      state.abortController = null;
+      setGeneratingUI(false);
+      renderCurrentStep();
+      renderStepStrip();
+      if (state.viewMode === 'sheet') renderSheetView();
+    }
+  }
+
+  /* ==================== Exports PNG ==================== */
+  function loadHtmlImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('Impossible de charger une image pour l’export.')); };
+      img.src = src;
+    });
+  }
+
+  function triggerDownload(dataUrl, filename) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  function slugify(str) {
+    return String(str || 'croquis')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'croquis';
+  }
+
+  async function downloadCurrentStepPng() {
+    if (!state.tutorial) return;
+    var step = state.tutorial.steps[state.currentStepIndex];
+    if (!step || !step.imageUrl) return;
+    try {
+      var img = await loadHtmlImage(step.imageUrl);
+      var canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1024;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      var scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+      var dw = img.width * scale;
+      var dh = img.height * scale;
+      ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+      var fname = slugify(state.tutorial.subject) + '-etape-' + (state.currentStepIndex + 1) + '.png';
+      triggerDownload(canvas.toDataURL('image/png'), fname);
+      showToast('Image téléchargée : ' + fname);
+    } catch (err) {
+      setStatus(el.statusBanner, 'error', err.message || 'Échec du téléchargement de l’étape.');
+    }
+  }
+
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    var words = String(text || '').split(/\s+/);
+    var line = '';
+    var lines = [];
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = words[i];
+        if (lines.length === maxLines - 1) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line) {
+      if (lines.length === maxLines - 1 && i < words.length - 1) {
+        line = line.replace(/[.,;:]?$/, '') + '…';
+      }
+      lines.push(line);
+    }
+    lines.forEach(function (ln, idx) {
+      ctx.fillText(ln, x, y + idx * lineHeight);
+    });
+  }
+
+  async function exportSheetPng() {
+    if (!state.tutorial) return;
+    var readySteps = state.tutorial.steps.filter(function (s) { return Boolean(s.imageUrl); });
+    if (!readySteps.length) {
+      showToast('Aucune étape prête à exporter pour le moment.');
+      return;
+    }
+
+    try {
+      showToast('Préparation de la planche PNG…');
+      var cards = [
+        {
+          badge: 'MODÈLE',
+          badgeColor: '#C24D2C',
+          title: state.tutorial.subject,
+          text: state.tutorial.proportionTip || '',
+          src: state.tutorial.referenceImage
+        }
+      ];
+      readySteps.forEach(function (s, idx) {
+        cards.push({
+          badge: 'ÉTAPE ' + (idx + 1),
+          badgeColor: '#1F1C18',
+          title: s.title,
+          text: s.instruction,
+          src: s.imageUrl
+        });
+      });
+
+      var cols = 3;
+      var rows = Math.ceil(cards.length / cols);
+      var pad = 48;
+      var gap = 28;
+      var cardW = 460;
+      var imgSize = 420;
+      var textH = 128;
+      var cardH = 20 + imgSize + textH;
+      var headerH = 140;
+
+      var totalW = pad * 2 + cols * cardW + (cols - 1) * gap;
+      var totalH = headerH + rows * cardH + (rows - 1) * gap + pad + 24;
+
+      var canvas = document.createElement('canvas');
+      canvas.width = totalW;
+      canvas.height = totalH;
+      var ctx = canvas.getContext('2d');
+
+      // Fond papier chaud
+      ctx.fillStyle = '#FAF6F0';
+      ctx.fillRect(0, 0, totalW, totalH);
+
+      // En-tête
+      ctx.fillStyle = '#1F1C18';
+      ctx.font = 'bold 42px Georgia, serif';
+      ctx.fillText('Atelier Croquis — ' + state.tutorial.subject, pad, 68);
+      ctx.fillStyle = '#6A6157';
+      ctx.font = '21px system-ui, -apple-system, sans-serif';
+      wrapCanvasText(ctx, state.tutorial.proportionTip || '', pad, 106, totalW - pad * 2, 26, 2);
+
+      // Chargement de toutes les images
+      var loadedImgs = await Promise.all(
+        cards.map(function (c) {
+          return loadHtmlImage(c.src).catch(function () { return null; });
+        })
+      );
+
+      cards.forEach(function (card, index) {
+        var col = index % cols;
+        var row = Math.floor(index / cols);
+        var x = pad + col * (cardW + gap);
+        var y = headerH + row * (cardH + gap);
+
+        // Carte
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#E6DDD0';
+        ctx.lineWidth = 2;
+        roundRect(ctx, x, y, cardW, cardH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // Image centrée
+        var img = loadedImgs[index];
+        var ix = x + 20;
+        var iy = y + 18;
+        if (img) {
+          var sc = Math.min(imgSize / img.width, imgSize / img.height);
+          var dw = img.width * sc;
+          var dh = img.height * sc;
+          ctx.drawImage(img, ix + (imgSize - dw) / 2, iy + (imgSize - dh) / 2, dw, dh);
+        }
+
+        // Séparateur
+        ctx.strokeStyle = '#EFE8DC';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 16, y + imgSize + 20);
+        ctx.lineTo(x + cardW - 16, y + imgSize + 20);
+        ctx.stroke();
+
+        // Badge
+        ctx.fillStyle = card.badgeColor;
+        roundRect(ctx, x + 16, y + 16, card.badge.length > 6 ? 104 : 92, 30, 15);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(card.badge, x + 16 + (card.badge.length > 6 ? 52 : 46), y + 36);
+        ctx.textAlign = 'left';
+
+        // Titre & consigne
+        ctx.fillStyle = '#1F1C18';
+        ctx.font = 'bold 21px Georgia, serif';
+        ctx.fillText(card.title, x + 20, y + imgSize + 52, cardW - 40);
+
+        ctx.fillStyle = '#554E45';
+        ctx.font = '16px system-ui, -apple-system, sans-serif';
+        wrapCanvasText(ctx, card.text, x + 20, y + imgSize + 78, cardW - 40, 22, 3);
+      });
+
+      var fname = 'planche-' + slugify(state.tutorial.subject) + '.png';
+      triggerDownload(canvas.toDataURL('image/png'), fname);
+      showToast('Planche PNG exportée : ' + fname);
+    } catch (err) {
+      setStatus(el.statusBanner, 'error', err.message || 'Échec de l’export de la planche PNG.');
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ==================== Modale API ==================== */
+  function populateModelSelect(selectEl, customWrap, customInput, models, selectedId) {
+    selectEl.innerHTML = '';
+    var found = false;
+    models.forEach(function (m) {
+      var opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      if (m.id === selectedId) found = true;
+      selectEl.appendChild(opt);
+    });
+    var customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = 'Autre modèle personnalisé…';
+    selectEl.appendChild(customOpt);
+
+    if (found || !selectedId) {
+      selectEl.value = found ? selectedId : models[0].id;
+      customWrap.hidden = true;
+      customInput.value = '';
+    } else {
+      selectEl.value = '__custom__';
+      customWrap.hidden = false;
+      customInput.value = selectedId;
+    }
+  }
+
+  function refreshModalForProvider(provider) {
+    state.modalProvider = provider === 'openai' ? 'openai' : 'gemini';
+    var meta = window.CroquisAI.PROVIDERS[state.modalProvider];
+
+    Array.prototype.forEach.call(el.apiModal.querySelectorAll('.provider-card'), function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.provider === state.modalProvider);
+    });
+
+    el.apiProviderName.textContent = meta.label;
+    el.apiEndpointHint.textContent = meta.label;
+    el.apiKeyInput.placeholder = meta.apiKeyPlaceholder;
+    el.apiKeyInput.value = state.settings.keys[state.modalProvider] || '';
+    el.apiKeyLink.href = meta.apiKeyUrl;
+
+    populateModelSelect(
+      el.visionModelSelect,
+      el.visionCustomWrap,
+      el.visionModelCustom,
+      meta.visionModels,
+      state.settings.visionModels[state.modalProvider]
+    );
+    populateModelSelect(
+      el.imageModelSelect,
+      el.imageCustomWrap,
+      el.imageModelCustom,
+      meta.imageModels,
+      state.settings.imageModels[state.modalProvider]
+    );
+    setStatus(el.apiTestStatus, '', '');
+  }
+
+  function openApiModal() {
+    el.apiModal.hidden = false;
+    el.apiKeyInput.type = 'password';
+    el.toggleKeyVisBtn.textContent = 'Afficher';
+    refreshModalForProvider(state.settings.provider);
+    el.apiKeyInput.focus();
+  }
+
+  function closeApiModal() {
+    el.apiModal.hidden = true;
+  }
+
+  function readModalModels() {
+    var vision = el.visionModelSelect.value === '__custom__'
+      ? el.visionModelCustom.value.trim()
+      : el.visionModelSelect.value;
+    var image = el.imageModelSelect.value === '__custom__'
+      ? el.imageModelCustom.value.trim()
+      : el.imageModelSelect.value;
+    return { vision: vision, image: image };
+  }
+
+  /* ==================== Écouteurs d'événements ==================== */
+  function bindEvents() {
+    // Modale API
+    el.openApiBtn.addEventListener('click', openApiModal);
+    el.calloutApiBtn.addEventListener('click', openApiModal);
+    el.closeApiBtn.addEventListener('click', closeApiModal);
+    el.apiModal.addEventListener('click', function (e) {
+      if (e.target === el.apiModal) closeApiModal();
+    });
+
+    Array.prototype.forEach.call(el.apiModal.querySelectorAll('.provider-card'), function (btn) {
+      btn.addEventListener('click', function () {
+        refreshModalForProvider(btn.dataset.provider);
+      });
+    });
+
+    el.toggleKeyVisBtn.addEventListener('click', function () {
+      var showing = el.apiKeyInput.type === 'text';
+      el.apiKeyInput.type = showing ? 'password' : 'text';
+      el.toggleKeyVisBtn.textContent = showing ? 'Afficher' : 'Masquer';
+    });
+
+    el.visionModelSelect.addEventListener('change', function () {
+      el.visionCustomWrap.hidden = el.visionModelSelect.value !== '__custom__';
+    });
+    el.imageModelSelect.addEventListener('change', function () {
+      el.imageCustomWrap.hidden = el.imageModelSelect.value !== '__custom__';
+    });
+
+    el.testApiBtn.addEventListener('click', async function () {
+      var key = el.apiKeyInput.value.trim();
+      el.testApiBtn.disabled = true;
+      setStatus(el.apiTestStatus, 'info', 'Test de la connexion en cours…');
+      var res = await window.CroquisAI.testApiConnection({
+        provider: state.modalProvider,
+        apiKey: key
+      });
+      el.testApiBtn.disabled = false;
+      setStatus(el.apiTestStatus, res.ok ? 'success' : 'error', res.message);
+    });
+
+    el.saveApiBtn.addEventListener('click', function () {
+      var p = state.modalProvider;
+      var meta = window.CroquisAI.PROVIDERS[p];
+      var chosen = readModalModels();
+      state.settings.provider = p;
+      state.settings.keys[p] = el.apiKeyInput.value.trim();
+      state.settings.visionModels[p] = chosen.vision || meta.defaultVisionModel;
+      state.settings.imageModels[p] = chosen.image || meta.defaultImageModel;
+      saveSettings();
+      updateApiBadge();
+      closeApiModal();
+      showToast('Configuration ' + meta.shortLabel + ' enregistrée.');
+    });
+
+    el.clearApiBtn.addEventListener('click', function () {
+      var p = state.modalProvider;
+      state.settings.keys[p] = '';
+      el.apiKeyInput.value = '';
+      saveSettings();
+      updateApiBadge();
+      setStatus(el.apiTestStatus, 'info', 'Clé ' + window.CroquisAI.PROVIDERS[p].label + ' supprimée de ce navigateur.');
+    });
+
+    // Import photo
+    el.pickFileBtn.addEventListener('click', function () { el.fileInput.click(); });
+    el.changePhotoBtn.addEventListener('click', function () { el.fileInput.click(); });
+    el.pickCameraBtn.addEventListener('click', function () { el.cameraInput.click(); });
+    el.clearPhotoBtn.addEventListener('click', clearUploadedPhoto);
+
+    el.fileInput.addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) handleSelectedFile(e.target.files[0]);
+    });
+    el.cameraInput.addEventListener('change', function (e) {
+      if (e.target.files && e.target.files[0]) handleSelectedFile(e.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      el.dropZone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        el.dropZone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      el.dropZone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        el.dropZone.classList.remove('is-dragover');
+      });
+    });
+    el.dropZone.addEventListener('drop', function (e) {
+      var dt = e.dataTransfer;
+      if (dt && dt.files && dt.files[0]) handleSelectedFile(dt.files[0]);
+    });
+
+    // Paramètres
+    Array.prototype.forEach.call(el.stepsCountGroup.querySelectorAll('.seg-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.settings.numSteps = Number(btn.dataset.steps);
+        saveSettings();
+        syncSettingsUI();
+      });
+    });
+    Array.prototype.forEach.call(el.difficultyGroup.querySelectorAll('.seg-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.settings.difficulty = btn.dataset.difficulty;
+        saveSettings();
+        syncSettingsUI();
+      });
+    });
+    Array.prototype.forEach.call(el.highlightGroup.querySelectorAll('.swatch-btn'), function (btn) {
+      btn.addEventListener('click', function () {
+        state.settings.highlightColor = btn.dataset.color;
+        saveSettings();
+        syncSettingsUI();
+      });
+    });
+
+    // Génération / annulation / régénération
+    el.generateBtn.addEventListener('click', startGeneration);
+    el.cancelBtn.addEventListener('click', function () {
+      if (state.abortController) state.abortController.abort();
+    });
+    el.regenStepBtn.addEventListener('click', regenerateCurrentStep);
+
+    // Onglets de vue
+    el.tabStep.addEventListener('click', function () { setViewMode('step'); });
+    el.tabSheet.addEventListener('click', function () { setViewMode('sheet'); });
+
+    // Exports & impression
+    el.downloadStepBtn.addEventListener('click', downloadCurrentStepPng);
+    el.exportSheetBtn.addEventListener('click', exportSheetPng);
+    el.printBtn.addEventListener('click', function () {
+      setViewMode('sheet');
+      setTimeout(function () { window.print(); }, 80);
+    });
+
+    // Grille & calque photo
+    el.toggleGridBtn.addEventListener('click', function () {
+      state.gridEnabled = !state.gridEnabled;
+      applyOverlays();
+    });
+    el.gridSizeSelect.addEventListener('change', function () {
+      state.gridSize = Number(el.gridSizeSelect.value) === 4 ? 4 : 3;
+      applyOverlays();
+    });
+    el.toggleOverlayBtn.addEventListener('click', function () {
+      state.overlayEnabled = !state.overlayEnabled;
+      applyOverlays();
+    });
+    el.overlayOpacity.addEventListener('input', function () {
+      state.overlayOpacity = Number(el.overlayOpacity.value);
+      applyOverlays();
+    });
+
+    // Navigation étapes
+    el.prevStepBtn.addEventListener('click', function () {
+      if (state.currentStepIndex > 0) {
+        state.currentStepIndex--;
+        renderCurrentStep();
+        renderStepStrip();
+      }
+    });
+    el.nextStepBtn.addEventListener('click', function () {
+      if (state.tutorial && state.currentStepIndex < state.tutorial.steps.length - 1) {
+        state.currentStepIndex++;
+        renderCurrentStep();
+        renderStepStrip();
+      }
+    });
+
+    // Swipe tactile sur la feuille de croquis
+    var touchStartX = 0;
+    var touchStartY = 0;
+    el.sketchStage.addEventListener('touchstart', function (e) {
+      if (e.touches && e.touches[0]) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    el.sketchStage.addEventListener('touchend', function (e) {
+      if (!e.changedTouches || !e.changedTouches[0] || !state.tutorial) return;
+      var dx = e.changedTouches[0].clientX - touchStartX;
+      var dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0 && state.currentStepIndex < state.tutorial.steps.length - 1) {
+          state.currentStepIndex++;
+          renderCurrentStep();
+          renderStepStrip();
+        } else if (dx > 0 && state.currentStepIndex > 0) {
+          state.currentStepIndex--;
+          renderCurrentStep();
+          renderStepStrip();
+        }
+      }
+    }, { passive: true });
+
+    // Clavier
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !el.apiModal.hidden) {
+        closeApiModal();
+        return;
+      }
+      var tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden) return;
+      if (state.viewMode !== 'step' || !state.tutorial) return;
+
+      if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {
+        state.currentStepIndex--;
+        renderCurrentStep();
+        renderStepStrip();
+      } else if (e.key === 'ArrowRight' && state.currentStepIndex < state.tutorial.steps.length - 1) {
+        state.currentStepIndex++;
+        renderCurrentStep();
+        renderStepStrip();
+      }
+    });
+  }
+
+  /* ==================== Démarrage ==================== */
+  bindEvents();
+  loadDemo('gaulois');
+})();
