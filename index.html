@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <header class="app-header">
@@ -34,6 +34,13 @@
       </div>
 
       <div class="header-actions">
+        <button id="open-library-btn" type="button" class="btn btn-library" aria-label="Ouvrir ma bibliothèque">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <span class="btn-label-hide-sm">Bibliothèque</span>
+          <span id="library-count-badge" class="lib-badge" hidden>0</span>
+        </button>
         <button id="open-api-btn" type="button" class="btn btn-api">
           <span id="api-dot" class="api-dot" aria-hidden="true"></span>
           <span id="api-btn-label">Configurer l’API</span>
@@ -196,6 +203,19 @@
           </div>
 
           <div id="status-banner" class="status-banner" hidden role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="library-heading">
+        <div class="panel-header-row">
+          <h2 id="library-heading" class="panel-title">
+            Ma bibliothèque
+            <span id="sidebar-library-count" class="panel-count" hidden>0</span>
+          </h2>
+          <button id="sidebar-library-all-btn" type="button" class="btn btn-sm btn-ghost" hidden>Tout voir</button>
+        </div>
+        <div id="sidebar-library-list" class="library-mini-list">
+          <p class="lib-empty-hint">Vos dessins générés avec l’IA seront enregistrés automatiquement ici.</p>
         </div>
       </section>
 
@@ -452,10 +472,42 @@
     </div>
   </div>
 
+  <!-- ==================== Modale Bibliothèque / Historique ==================== -->
+  <div id="library-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="library-modal-title">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="library-modal-title">Ma bibliothèque</h2>
+          <p class="modal-subtitle">Vos tutoriels enregistrés automatiquement sur cet appareil.</p>
+        </div>
+        <button id="close-library-btn" type="button" class="modal-close" aria-label="Fermer la bibliothèque">×</button>
+      </div>
+
+      <div class="library-toolbar">
+        <label for="library-search" class="sr-only">Rechercher dans la bibliothèque</label>
+        <input id="library-search" type="search" class="text-input" placeholder="Rechercher un dessin…" autocomplete="off" />
+        <div id="library-filter-group" class="segmented library-filter-seg" role="group" aria-label="Filtrer par source">
+          <button type="button" class="seg-btn is-active" data-filter="all">Tous</button>
+          <button type="button" class="seg-btn" data-filter="photo">Photos</button>
+          <button type="button" class="seg-btn" data-filter="chat">Chat IA</button>
+        </div>
+      </div>
+
+      <div id="library-grid" class="library-grid"></div>
+      <div id="library-empty" class="library-empty" hidden>Aucun dessin enregistré pour le moment.</div>
+
+      <div class="modal-footer">
+        <span id="library-footer-count" class="library-footer-count">0 dessin</span>
+        <button id="clear-library-btn" type="button" class="btn btn-sm btn-danger-outline" hidden>Tout effacer</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="demos.js?v=5"></script>
-  <script src="ai-providers.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="demos.js?v=6"></script>
+  <script src="ai-providers.js?v=6"></script>
+  <script src="library.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

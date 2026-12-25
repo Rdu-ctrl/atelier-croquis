@@ -2089,6 +2089,353 @@ body.is-fs-open {
   }
 }
 
+/* ==================== Bibliothèque / Historique ==================== */
+.btn-library {
+  padding: 8px 12px;
+}
+
+.lib-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.lib-badge[hidden] {
+  display: none;
+}
+
+.panel-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.panel-header-row .panel-title {
+  margin: 0;
+}
+
+.panel-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-count[hidden] {
+  display: none;
+}
+
+.library-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lib-empty-hint {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--paper-border-strong);
+  background: var(--paper-bg);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--graphite);
+  text-align: center;
+}
+
+.lib-mini-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--paper-border);
+  background: var(--paper-bg);
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.lib-mini-card:hover {
+  border-color: var(--paper-border-strong);
+  background: var(--paper-sheet);
+}
+
+.lib-mini-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.lib-mini-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+}
+
+.lib-mini-open img,
+.lib-mini-ph {
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid var(--paper-border);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.lib-mini-ph {
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.lib-mini-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lib-mini-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-mini-meta {
+  font-size: 0.72rem;
+  color: var(--graphite);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-del-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.lib-del-btn:hover {
+  background: var(--err-soft);
+  border-color: #f3c1c1;
+  color: var(--err);
+}
+
+.modal-dialog-wide {
+  max-width: 780px;
+}
+
+.library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.library-toolbar .text-input {
+  flex: 1;
+  min-width: 190px;
+}
+
+.library-filter-seg {
+  min-width: 220px;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.lib-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.lib-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.lib-card.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.lib-card-open {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+  flex: 1;
+}
+
+.lib-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #fff;
+  border-bottom: 1px solid var(--paper-border);
+  display: grid;
+  place-items: center;
+  padding: 8px;
+}
+
+.lib-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.lib-card-source {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--ink);
+  color: #fff;
+}
+
+.lib-card-source.is-chat {
+  background: var(--accent);
+}
+
+.lib-card-body {
+  padding: 10px 38px 11px 11px;
+  width: 100%;
+}
+
+.lib-card-title {
+  margin: 0 0 3px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lib-card-meta {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--graphite);
+  line-height: 1.35;
+}
+
+.lib-card-del {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+}
+
+.library-empty {
+  padding: 28px 16px;
+  text-align: center;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--paper-border-strong);
+  background: var(--paper-bg);
+  color: var(--graphite);
+  font-size: 0.88rem;
+}
+
+.library-footer-count {
+  font-size: 0.78rem;
+  color: var(--graphite);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .brand-text h1 {
+    font-size: 1.05rem;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .btn-library {
+    padding: 6px 10px;
+    gap: 5px;
+  }
+
+  .btn-api {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .library-filter-seg {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .library-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== Impression de la planche ==================== */
 @media print {
   @page {
@@ -2166,6 +2513,13 @@ body.is-fs-open {
       </div>
 
       <div class="header-actions">
+        <button id="open-library-btn" type="button" class="btn btn-library" aria-label="Ouvrir ma bibliothèque">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <span class="btn-label-hide-sm">Bibliothèque</span>
+          <span id="library-count-badge" class="lib-badge" hidden>0</span>
+        </button>
         <button id="open-api-btn" type="button" class="btn btn-api">
           <span id="api-dot" class="api-dot" aria-hidden="true"></span>
           <span id="api-btn-label">Configurer l’API</span>
@@ -2328,6 +2682,19 @@ body.is-fs-open {
           </div>
 
           <div id="status-banner" class="status-banner" hidden role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="library-heading">
+        <div class="panel-header-row">
+          <h2 id="library-heading" class="panel-title">
+            Ma bibliothèque
+            <span id="sidebar-library-count" class="panel-count" hidden>0</span>
+          </h2>
+          <button id="sidebar-library-all-btn" type="button" class="btn btn-sm btn-ghost" hidden>Tout voir</button>
+        </div>
+        <div id="sidebar-library-list" class="library-mini-list">
+          <p class="lib-empty-hint">Vos dessins générés avec l’IA seront enregistrés automatiquement ici.</p>
         </div>
       </section>
 
@@ -2581,6 +2948,37 @@ body.is-fs-open {
       <button id="fs-prev-btn" type="button" class="fs-nav-btn">← Précédent</button>
       <p id="fs-instruction" class="fs-instruction"></p>
       <button id="fs-next-btn" type="button" class="fs-nav-btn is-primary">Suivant →</button>
+    </div>
+  </div>
+
+  <!-- ==================== Modale Bibliothèque / Historique ==================== -->
+  <div id="library-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="library-modal-title">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="library-modal-title">Ma bibliothèque</h2>
+          <p class="modal-subtitle">Vos tutoriels enregistrés automatiquement sur cet appareil.</p>
+        </div>
+        <button id="close-library-btn" type="button" class="modal-close" aria-label="Fermer la bibliothèque">×</button>
+      </div>
+
+      <div class="library-toolbar">
+        <label for="library-search" class="sr-only">Rechercher dans la bibliothèque</label>
+        <input id="library-search" type="search" class="text-input" placeholder="Rechercher un dessin…" autocomplete="off" />
+        <div id="library-filter-group" class="segmented library-filter-seg" role="group" aria-label="Filtrer par source">
+          <button type="button" class="seg-btn is-active" data-filter="all">Tous</button>
+          <button type="button" class="seg-btn" data-filter="photo">Photos</button>
+          <button type="button" class="seg-btn" data-filter="chat">Chat IA</button>
+        </div>
+      </div>
+
+      <div id="library-grid" class="library-grid"></div>
+      <div id="library-empty" class="library-empty" hidden>Aucun dessin enregistré pour le moment.</div>
+
+      <div class="modal-footer">
+        <span id="library-footer-count" class="library-footer-count">0 dessin</span>
+        <button id="clear-library-btn" type="button" class="btn btn-sm btn-danger-outline" hidden>Tout effacer</button>
+      </div>
     </div>
   </div>
 
@@ -4340,6 +4738,480 @@ body.is-fs-open {
 
 </script>
   <script>
+/* Atelier Croquis — Bibliothèque / Historique local (IndexedDB + fallback) */
+(function (root) {
+  'use strict';
+
+  var DB_NAME = 'atelier_croquis_library_v1';
+  var DB_VERSION = 1;
+  var STORE_NAME = 'tutorials';
+  var FALLBACK_KEY = 'atelier_croquis_library_fallback_v1';
+  var MAX_ITEMS = 50;
+
+  var dbPromise = null;
+  var useFallback = false;
+  var memoryItems = [];
+
+  function cloneValue(val) {
+    try {
+      return JSON.parse(JSON.stringify(val));
+    } catch (_e) {
+      return val;
+    }
+  }
+
+  function hasIndexedDB() {
+    try {
+      return Boolean(root && root.indexedDB && typeof root.indexedDB.open === 'function');
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function openDB() {
+    if (useFallback) return Promise.resolve(null);
+    if (!hasIndexedDB()) {
+      useFallback = true;
+      return Promise.resolve(null);
+    }
+    if (dbPromise) return dbPromise;
+
+    dbPromise = new Promise(function (resolve) {
+      var settled = false;
+      function failToFallback() {
+        if (settled) return;
+        settled = true;
+        useFallback = true;
+        resolve(null);
+      }
+
+      try {
+        var req = root.indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = function (e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            var store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            store.createIndex('updatedAt', 'updatedAt', { unique: false });
+          }
+        };
+        req.onsuccess = function (e) {
+          if (settled) return;
+          settled = true;
+          var db = e.target.result;
+          db.onversionchange = function () {
+            try { db.close(); } catch (_err) {}
+            dbPromise = null;
+          };
+          resolve(db);
+        };
+        req.onerror = failToFallback;
+        req.onblocked = failToFallback;
+      } catch (_e) {
+        failToFallback();
+      }
+    });
+
+    return dbPromise;
+  }
+
+  function readFallback() {
+    try {
+      if (root && root.localStorage) {
+        var raw = root.localStorage.getItem(FALLBACK_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memoryItems = parsed;
+            return parsed.slice();
+          }
+        }
+      }
+    } catch (_e) {
+      // Fallback en mémoire
+    }
+    return memoryItems.slice();
+  }
+
+  function writeFallback(items) {
+    var list = (Array.isArray(items) ? items : []).slice();
+    list.sort(function (a, b) {
+      return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+    });
+    if (list.length > MAX_ITEMS) {
+      list = list.slice(0, MAX_ITEMS);
+    }
+    memoryItems = list.slice();
+
+    try {
+      if (root && root.localStorage) {
+        var working = list.slice();
+        while (working.length >= 0) {
+          try {
+            root.localStorage.setItem(FALLBACK_KEY, JSON.stringify(working));
+            memoryItems = working;
+            break;
+          } catch (err) {
+            var isQuota =
+              err &&
+              (err.name === 'QuotaExceededError' ||
+                err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+                err.code === 22 ||
+                err.code === 1014);
+            if (!isQuota || working.length === 0) break;
+            working.pop();
+          }
+        }
+      }
+    } catch (_e) {
+      // Garde uniquement memoryItems
+    }
+    return list;
+  }
+
+  function sortByUpdatedDesc(items) {
+    return (Array.isArray(items) ? items : []).slice().sort(function (a, b) {
+      return (Number(b && b.updatedAt) || 0) - (Number(a && a.updatedAt) || 0);
+    });
+  }
+
+  function serializeTutorial(tutorial, chatHistory) {
+    if (!tutorial || typeof tutorial !== 'object') {
+      throw new Error('Tutoriel invalide pour la sauvegarde.');
+    }
+    var now = Date.now();
+    var stepsSrc = Array.isArray(tutorial.steps) ? tutorial.steps : [];
+    var steps = stepsSrc.map(function (s, idx) {
+      return {
+        stepNumber: Number(s && s.stepNumber) || idx + 1,
+        phase: (s && s.phase) || 'structure',
+        title: String((s && s.title) || 'Étape ' + (idx + 1)),
+        instruction: String((s && s.instruction) || ''),
+        newElements: Array.isArray(s && s.newElements) ? s.newElements.map(String) : [],
+        tip: String((s && s.tip) || ''),
+        visualPrompt: String((s && s.visualPrompt) || ''),
+        imageUrl: (s && s.imageUrl) || null,
+        imageMimeType: (s && s.imageMimeType) || null
+      };
+    });
+
+    var lastWithImage = '';
+    for (var i = steps.length - 1; i >= 0; i--) {
+      if (steps[i].imageUrl) {
+        lastWithImage = steps[i].imageUrl;
+        break;
+      }
+    }
+
+    var fromChat = Boolean(tutorial.fromChat);
+    var history = null;
+    if (fromChat && Array.isArray(chatHistory) && chatHistory.length) {
+      history = chatHistory.slice(-12).map(function (m) {
+        return {
+          role: m && m.role === 'user' ? 'user' : 'assistant',
+          text: String((m && m.text) || '')
+        };
+      });
+    }
+
+    return {
+      id: String(tutorial.id || ('ai_' + now)),
+      subject: String(tutorial.subject || 'Mon dessin'),
+      subjectCategory: String(tutorial.subjectCategory || 'Dessin'),
+      proportionTip: String(tutorial.proportionTip || ''),
+      fromChat: fromChat,
+      renderMode: tutorial.renderMode === 'image' ? 'image' : 'vector',
+      highlightColor: tutorial.highlightColor === 'blue' ? 'blue' : 'red',
+      difficulty: tutorial.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
+      provider: String(tutorial.provider || 'gemini'),
+      visionModel: String(tutorial.visionModel || ''),
+      imageModel: String(tutorial.imageModel || ''),
+      referenceImage: String(tutorial.referenceImage || lastWithImage || ''),
+      thumbnail: String(lastWithImage || tutorial.referenceImage || ''),
+      rawLayers: Array.isArray(tutorial.rawLayers) ? tutorial.rawLayers.map(function (l) { return String(l || ''); }) : null,
+      chatHistory: history,
+      steps: steps,
+      createdAt: Number(tutorial.createdAt) || now,
+      updatedAt: now
+    };
+  }
+
+  function hydrateTutorial(record, dataUrlToPartsFn) {
+    if (!record || typeof record !== 'object') return null;
+    var parseDataUrl = typeof dataUrlToPartsFn === 'function' ? dataUrlToPartsFn : null;
+    var fromChat = Boolean(record.fromChat);
+    var renderMode = record.renderMode === 'image' ? 'image' : 'vector';
+    var refUrl = String(record.referenceImage || record.thumbnail || '');
+
+    var originalImage = null;
+    if (!fromChat && refUrl && refUrl.indexOf('data:image/') === 0 && parseDataUrl) {
+      try {
+        var refParts = parseDataUrl(refUrl);
+        if (refParts && refParts.base64) {
+          originalImage = {
+            dataUrl: refUrl,
+            base64: refParts.base64,
+            mimeType: refParts.mimeType || 'image/jpeg'
+          };
+        }
+      } catch (_e) {
+        originalImage = null;
+      }
+    }
+
+    var steps = (Array.isArray(record.steps) ? record.steps : []).map(function (s, idx) {
+      var imgUrl = (s && s.imageUrl) || null;
+      var imgBase64 = null;
+      var imgMime = (s && s.imageMimeType) || (renderMode === 'vector' ? 'image/svg+xml' : 'image/png');
+      if (
+        renderMode === 'image' &&
+        imgUrl &&
+        imgUrl.indexOf('data:image/') === 0 &&
+        imgUrl.indexOf('data:image/svg+xml') !== 0 &&
+        parseDataUrl
+      ) {
+        try {
+          var parts = parseDataUrl(imgUrl);
+          if (parts && parts.base64) {
+            imgBase64 = parts.base64;
+            imgMime = parts.mimeType || imgMime;
+          }
+        } catch (_e) {
+          imgBase64 = null;
+        }
+      }
+      return {
+        stepNumber: Number(s && s.stepNumber) || idx + 1,
+        phase: (s && s.phase) || 'structure',
+        title: String((s && s.title) || 'Étape ' + (idx + 1)),
+        instruction: String((s && s.instruction) || ''),
+        newElements: Array.isArray(s && s.newElements) ? s.newElements.map(String) : [],
+        tip: String((s && s.tip) || ''),
+        visualPrompt: String((s && s.visualPrompt) || ''),
+        imageUrl: imgUrl,
+        imageBase64: imgBase64,
+        imageMimeType: imgMime,
+        loading: false
+      };
+    });
+
+    return {
+      id: String(record.id),
+      isDemo: false,
+      savedInLibrary: true,
+      fromChat: fromChat,
+      renderMode: renderMode,
+      subject: String(record.subject || 'Mon dessin'),
+      subjectCategory: String(record.subjectCategory || 'Dessin'),
+      proportionTip: String(record.proportionTip || ''),
+      referenceImage: refUrl,
+      originalImage: originalImage,
+      highlightColor: record.highlightColor === 'blue' ? 'blue' : 'red',
+      difficulty: record.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
+      provider: String(record.provider || 'gemini'),
+      visionModel: String(record.visionModel || ''),
+      imageModel: String(record.imageModel || ''),
+      rawLayers: Array.isArray(record.rawLayers) ? record.rawLayers.slice() : null,
+      chatHistory: Array.isArray(record.chatHistory) ? cloneValue(record.chatHistory) : null,
+      createdAt: Number(record.createdAt) || Date.now(),
+      updatedAt: Number(record.updatedAt) || Date.now(),
+      steps: steps
+    };
+  }
+
+  function list() {
+    return openDB().then(function (db) {
+      if (!db) return sortByUpdatedDesc(readFallback());
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, 'readonly');
+          var store = tx.objectStore(STORE_NAME);
+          var req = store.getAll();
+          req.onsuccess = function () {
+            resolve(sortByUpdatedDesc(req.result || []));
+          };
+          req.onerror = function () {
+            resolve(sortByUpdatedDesc(readFallback()));
+          };
+        } catch (_e) {
+          resolve(sortByUpdatedDesc(readFallback()));
+        }
+      });
+    });
+  }
+
+  function get(id) {
+    var key = String(id || '');
+    if (!key) return Promise.resolve(null);
+    return openDB().then(function (db) {
+      if (!db) {
+        var found = readFallback().find(function (item) { return item && item.id === key; });
+        return found || null;
+      }
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, 'readonly');
+          var req = tx.objectStore(STORE_NAME).get(key);
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { resolve(null); };
+        } catch (_e) {
+          resolve(null);
+        }
+      });
+    });
+  }
+
+  function pruneDbIfNeeded(db) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(STORE_NAME, 'readwrite');
+        var store = tx.objectStore(STORE_NAME);
+        var req = store.getAll();
+        req.onsuccess = function () {
+          var sorted = sortByUpdatedDesc(req.result || []);
+          if (sorted.length > MAX_ITEMS) {
+            sorted.slice(MAX_ITEMS).forEach(function (oldItem) {
+              if (oldItem && oldItem.id) store.delete(oldItem.id);
+            });
+          }
+          resolve();
+        };
+        req.onerror = function () { resolve(); };
+      } catch (_e) {
+        resolve();
+      }
+    });
+  }
+
+  function save(record) {
+    if (!record || !record.id) {
+      return Promise.reject(new Error('Enregistrement invalide.'));
+    }
+    var clean = cloneValue(record);
+    clean.updatedAt = Number(clean.updatedAt) || Date.now();
+    clean.createdAt = Number(clean.createdAt) || clean.updatedAt;
+
+    return openDB().then(function (db) {
+      if (!db) {
+        var items = readFallback().filter(function (it) { return it && it.id !== clean.id; });
+        items.unshift(clean);
+        writeFallback(items);
+        return clean;
+      }
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(clean);
+          tx.oncomplete = function () {
+            pruneDbIfNeeded(db).then(function () { resolve(clean); });
+          };
+          tx.onerror = function () {
+            var items = readFallback().filter(function (it) { return it && it.id !== clean.id; });
+            items.unshift(clean);
+            writeFallback(items);
+            resolve(clean);
+          };
+        } catch (_e) {
+          var items = readFallback().filter(function (it) { return it && it.id !== clean.id; });
+          items.unshift(clean);
+          writeFallback(items);
+          resolve(clean);
+        }
+      });
+    });
+  }
+
+  function remove(id) {
+    var key = String(id || '');
+    if (!key) return Promise.resolve();
+    return openDB().then(function (db) {
+      if (!db) {
+        var items = readFallback().filter(function (it) { return it && it.id !== key; });
+        writeFallback(items);
+        return;
+      }
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(key);
+          tx.oncomplete = function () { resolve(); };
+          tx.onerror = function () {
+            var items = readFallback().filter(function (it) { return it && it.id !== key; });
+            writeFallback(items);
+            resolve();
+          };
+        } catch (_e) {
+          resolve();
+        }
+      });
+    });
+  }
+
+  function clear() {
+    return openDB().then(function (db) {
+      if (!db) {
+        writeFallback([]);
+        return;
+      }
+      return new Promise(function (resolve) {
+        try {
+          var tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = function () {
+            writeFallback([]);
+            resolve();
+          };
+          tx.onerror = function () {
+            writeFallback([]);
+            resolve();
+          };
+        } catch (_e) {
+          writeFallback([]);
+          resolve();
+        }
+      });
+    });
+  }
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function formatDate(ts) {
+    var d = new Date(Number(ts) || Date.now());
+    var now = new Date();
+    var startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var startTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var diffDays = Math.round((startToday - startTarget) / 86400000);
+    var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    if (diffDays === 0) return 'Aujourd’hui, ' + hm;
+    if (diffDays === 1) return 'Hier, ' + hm;
+    var months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    return d.getDate() + ' ' + months[d.getMonth()];
+  }
+
+  var api = {
+    DB_NAME: DB_NAME,
+    STORE_NAME: STORE_NAME,
+    FALLBACK_KEY: FALLBACK_KEY,
+    MAX_ITEMS: MAX_ITEMS,
+    serializeTutorial: serializeTutorial,
+    hydrateTutorial: hydrateTutorial,
+    list: list,
+    get: get,
+    save: save,
+    remove: remove,
+    clear: clear,
+    formatDate: formatDate
+  };
+
+  root.CroquisLibrary = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
 /* Atelier Croquis — Logique principale de l'interface */
 (function () {
   'use strict';
@@ -4428,14 +5300,33 @@ body.is-fs-open {
     sourceTab: 'photo', // 'photo' | 'chat'
     chatHistory: [], // [{ role: 'user' | 'assistant', text: string }]
     fullscreenOpen: false,
-    fsZoom: 1
+    fsZoom: 1,
+    libraryItems: [],
+    libraryFilter: 'all', // 'all' | 'photo' | 'chat'
+    libraryQuery: '',
+    clearLibraryArmed: false
   };
 
   /* ==================== Références DOM ==================== */
   var el = {
+    openLibraryBtn: document.getElementById('open-library-btn'),
+    libraryCountBadge: document.getElementById('library-count-badge'),
     openApiBtn: document.getElementById('open-api-btn'),
     apiDot: document.getElementById('api-dot'),
     apiBtnLabel: document.getElementById('api-btn-label'),
+
+    sidebarLibraryCount: document.getElementById('sidebar-library-count'),
+    sidebarLibraryAllBtn: document.getElementById('sidebar-library-all-btn'),
+    sidebarLibraryList: document.getElementById('sidebar-library-list'),
+
+    libraryModal: document.getElementById('library-modal'),
+    closeLibraryBtn: document.getElementById('close-library-btn'),
+    librarySearch: document.getElementById('library-search'),
+    libraryFilterGroup: document.getElementById('library-filter-group'),
+    libraryGrid: document.getElementById('library-grid'),
+    libraryEmpty: document.getElementById('library-empty'),
+    libraryFooterCount: document.getElementById('library-footer-count'),
+    clearLibraryBtn: document.getElementById('clear-library-btn'),
 
     sourceModeGroup: document.getElementById('source-mode-group'),
     sourceTabPhoto: document.getElementById('source-tab-photo'),
@@ -4729,6 +5620,9 @@ body.is-fs-open {
     if (state.tutorial.isDemo) {
       el.modeTag.textContent = 'Mode Démo';
       el.modeTag.className = 'mode-tag';
+    } else if (state.tutorial.savedInLibrary) {
+      el.modeTag.textContent = 'Bibliothèque';
+      el.modeTag.className = 'mode-tag is-ai';
     } else {
       el.modeTag.textContent = 'Généré par IA';
       el.modeTag.className = 'mode-tag is-ai';
@@ -5079,6 +5973,336 @@ body.is-fs-open {
     renderCurrentStep();
     renderSheetView();
     syncSettingsUI();
+    renderLibraryUI();
+  }
+
+  /* ==================== Bibliothèque / Historique local ==================== */
+  var clearArmTimer = null;
+
+  function resetClearArm() {
+    state.clearLibraryArmed = false;
+    clearTimeout(clearArmTimer);
+    if (el.clearLibraryBtn) {
+      el.clearLibraryBtn.textContent = 'Tout effacer';
+    }
+  }
+
+  function formatCountLabel(n) {
+    return n + (n > 1 ? ' dessins' : ' dessin');
+  }
+
+  function getFilteredLibraryItems() {
+    var query = String(state.libraryQuery || '').trim().toLowerCase();
+    return (state.libraryItems || []).filter(function (item) {
+      if (state.libraryFilter === 'chat' && !item.fromChat) return false;
+      if (state.libraryFilter === 'photo' && item.fromChat) return false;
+      if (query) {
+        var hay = (
+          String(item.subject || '') + ' ' +
+          String(item.subjectCategory || '') + ' ' +
+          String(item.proportionTip || '')
+        ).toLowerCase();
+        if (hay.indexOf(query) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderLibraryUI() {
+    var items = state.libraryItems || [];
+    var count = items.length;
+    var activeId = state.tutorial && !state.tutorial.isDemo ? state.tutorial.id : '';
+    var fmtDate = window.CroquisLibrary ? window.CroquisLibrary.formatDate : function () { return ''; };
+
+    if (el.libraryCountBadge) {
+      el.libraryCountBadge.textContent = String(count);
+      el.libraryCountBadge.hidden = count === 0;
+    }
+    if (el.sidebarLibraryCount) {
+      el.sidebarLibraryCount.textContent = String(count);
+      el.sidebarLibraryCount.hidden = count === 0;
+    }
+    if (el.sidebarLibraryAllBtn) {
+      el.sidebarLibraryAllBtn.hidden = count === 0;
+    }
+    if (el.libraryFooterCount) {
+      el.libraryFooterCount.textContent = formatCountLabel(count);
+    }
+    if (el.clearLibraryBtn) {
+      el.clearLibraryBtn.hidden = count === 0;
+      if (count === 0) resetClearArm();
+    }
+
+    // Panneau latéral (4 plus récents)
+    if (el.sidebarLibraryList) {
+      el.sidebarLibraryList.innerHTML = '';
+      if (!count) {
+        var hint = document.createElement('p');
+        hint.className = 'lib-empty-hint';
+        hint.textContent = 'Vos dessins générés avec l’IA seront enregistrés automatiquement ici.';
+        el.sidebarLibraryList.appendChild(hint);
+      } else {
+        items.slice(0, 4).forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'lib-mini-card' + (item.id === activeId ? ' is-active' : '');
+
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'lib-mini-open';
+          openBtn.addEventListener('click', function () {
+            if (!state.isGenerating) openSavedTutorial(item.id);
+          });
+
+          var thumbSrc = item.thumbnail || item.referenceImage || '';
+          if (thumbSrc) {
+            var img = document.createElement('img');
+            img.src = thumbSrc;
+            img.alt = item.subject || 'Dessin enregistré';
+            openBtn.appendChild(img);
+          } else {
+            var ph = document.createElement('span');
+            ph.className = 'lib-mini-ph';
+            ph.textContent = '—';
+            openBtn.appendChild(ph);
+          }
+
+          var metaWrap = document.createElement('span');
+          metaWrap.className = 'lib-mini-text';
+          var title = document.createElement('span');
+          title.className = 'lib-mini-title';
+          title.textContent = item.subject || 'Mon dessin';
+          var meta = document.createElement('span');
+          meta.className = 'lib-mini-meta';
+          meta.textContent =
+            (item.fromChat ? 'Chat IA' : 'Photo') + ' · ' +
+            ((item.steps && item.steps.length) || 0) + ' étapes · ' +
+            fmtDate(item.updatedAt);
+          metaWrap.appendChild(title);
+          metaWrap.appendChild(meta);
+          openBtn.appendChild(metaWrap);
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'lib-del-btn';
+          delBtn.title = 'Supprimer ce dessin';
+          delBtn.setAttribute('aria-label', 'Supprimer ' + (item.subject || 'ce dessin'));
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deleteSavedTutorial(item.id);
+          });
+
+          card.appendChild(openBtn);
+          card.appendChild(delBtn);
+          el.sidebarLibraryList.appendChild(card);
+        });
+      }
+    }
+
+    // Grille de la modale Bibliothèque
+    if (el.libraryFilterGroup) {
+      Array.prototype.forEach.call(el.libraryFilterGroup.querySelectorAll('.seg-btn'), function (b) {
+        b.classList.toggle('is-active', b.dataset.filter === state.libraryFilter);
+      });
+    }
+    if (el.libraryGrid && el.libraryEmpty) {
+      el.libraryGrid.innerHTML = '';
+      var filtered = getFilteredLibraryItems();
+      if (!filtered.length) {
+        el.libraryEmpty.hidden = false;
+        el.libraryEmpty.textContent = count === 0
+          ? 'Aucun dessin enregistré pour le moment. Générez un croquis depuis une photo ou le Chat IA !'
+          : 'Aucun dessin ne correspond à votre recherche.';
+      } else {
+        el.libraryEmpty.hidden = true;
+        filtered.forEach(function (item) {
+          var card = document.createElement('article');
+          card.className = 'lib-card' + (item.id === activeId ? ' is-active' : '');
+
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'lib-card-open';
+          openBtn.addEventListener('click', function () {
+            if (!state.isGenerating) openSavedTutorial(item.id);
+          });
+
+          var thumbBox = document.createElement('div');
+          thumbBox.className = 'lib-card-thumb';
+          var badge = document.createElement('span');
+          badge.className = 'lib-card-source' + (item.fromChat ? ' is-chat' : '');
+          badge.textContent = item.fromChat ? 'Chat IA' : 'Photo';
+          thumbBox.appendChild(badge);
+
+          var thumbSrc = item.thumbnail || item.referenceImage || '';
+          if (thumbSrc) {
+            var img = document.createElement('img');
+            img.src = thumbSrc;
+            img.alt = item.subject || 'Dessin enregistré';
+            thumbBox.appendChild(img);
+          } else {
+            var ph = document.createElement('span');
+            ph.className = 'step-thumb-placeholder';
+            ph.textContent = 'Sans aperçu';
+            thumbBox.appendChild(ph);
+          }
+
+          var body = document.createElement('div');
+          body.className = 'lib-card-body';
+          var h = document.createElement('h3');
+          h.className = 'lib-card-title';
+          h.textContent = item.subject || 'Mon dessin';
+          var m = document.createElement('p');
+          m.className = 'lib-card-meta';
+          m.textContent =
+            ((item.steps && item.steps.length) || 0) + ' étapes · ' +
+            (item.renderMode === 'image' ? 'Image HD' : 'Vectoriel') + ' · ' +
+            fmtDate(item.updatedAt);
+          body.appendChild(h);
+          body.appendChild(m);
+
+          openBtn.appendChild(thumbBox);
+          openBtn.appendChild(body);
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'lib-del-btn lib-card-del';
+          delBtn.title = 'Supprimer ce dessin';
+          delBtn.setAttribute('aria-label', 'Supprimer ' + (item.subject || 'ce dessin'));
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deleteSavedTutorial(item.id);
+          });
+
+          card.appendChild(openBtn);
+          card.appendChild(delBtn);
+          el.libraryGrid.appendChild(card);
+        });
+      }
+    }
+  }
+
+  async function refreshLibrary() {
+    if (!window.CroquisLibrary) return;
+    try {
+      state.libraryItems = await window.CroquisLibrary.list();
+      renderLibraryUI();
+    } catch (err) {
+      console.warn('Impossible de lire la bibliothèque locale :', err);
+    }
+  }
+
+  async function saveCurrentTutorialToLibrary() {
+    if (!window.CroquisLibrary || !state.tutorial || state.tutorial.isDemo) return false;
+    try {
+      var record = window.CroquisLibrary.serializeTutorial(
+        state.tutorial,
+        state.tutorial.fromChat ? state.chatHistory : null
+      );
+      await window.CroquisLibrary.save(record);
+      state.tutorial.savedInLibrary = true;
+      state.tutorial.createdAt = record.createdAt;
+      state.tutorial.updatedAt = record.updatedAt;
+      await refreshLibrary();
+      return true;
+    } catch (err) {
+      console.warn('Sauvegarde bibliothèque échouée :', err);
+      return false;
+    }
+  }
+
+  async function openSavedTutorial(id, options) {
+    if (!window.CroquisLibrary) return;
+    var silent = Boolean(options && options.silent);
+    try {
+      var record = state.libraryItems.find(function (it) { return it.id === id; });
+      if (!record) record = await window.CroquisLibrary.get(id);
+      if (!record) {
+        if (!silent) showToast('Dessin introuvable dans la bibliothèque.');
+        return;
+      }
+      var hydrated = window.CroquisLibrary.hydrateTutorial(record, window.CroquisAI.dataUrlToParts);
+      if (!hydrated) return;
+      state.tutorial = hydrated;
+      state.currentStepIndex = 0;
+
+      if (record.fromChat && el.chatMessages) {
+        state.chatHistory = Array.isArray(record.chatHistory) ? record.chatHistory.slice(-12) : [];
+        el.chatMessages.innerHTML = '';
+        if (state.chatHistory.length) {
+          state.chatHistory.forEach(function (m) {
+            appendChatMessage(m.role === 'user' ? 'user' : 'ai', m.text);
+          });
+        } else {
+          appendChatMessage('ai', 'Dessin « ' + hydrated.subject + ' » rouvert depuis votre bibliothèque. Demandez une modification ou un nouveau sujet !');
+        }
+      }
+
+      if (!silent) {
+        closeLibraryModal();
+        setStatus(el.statusBanner, '', '');
+        showToast('« ' + hydrated.subject + ' » ouvert depuis la bibliothèque.');
+      }
+      renderAll();
+      if (!silent && window.innerWidth <= 960 && el.studioSection && typeof el.studioSection.scrollIntoView === 'function') {
+        el.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (err) {
+      console.warn('Erreur ouverture bibliothèque :', err);
+    }
+  }
+
+  async function deleteSavedTutorial(id) {
+    if (!window.CroquisLibrary) return;
+    try {
+      await window.CroquisLibrary.remove(id);
+      if (state.tutorial && state.tutorial.id === id) {
+        state.tutorial.savedInLibrary = false;
+        renderHeaderInfo();
+      }
+      await refreshLibrary();
+      showToast('Dessin supprimé de la bibliothèque.');
+    } catch (err) {
+      console.warn('Erreur suppression bibliothèque :', err);
+    }
+  }
+
+  async function handleClearLibraryClick() {
+    if (!window.CroquisLibrary || !state.libraryItems.length) return;
+    if (!state.clearLibraryArmed) {
+      state.clearLibraryArmed = true;
+      if (el.clearLibraryBtn) el.clearLibraryBtn.textContent = 'Confirmer l’effacement ?';
+      clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(resetClearArm, 4000);
+      return;
+    }
+    resetClearArm();
+    try {
+      await window.CroquisLibrary.clear();
+      if (state.tutorial && !state.tutorial.isDemo) {
+        state.tutorial.savedInLibrary = false;
+        renderHeaderInfo();
+      }
+      await refreshLibrary();
+      showToast('Bibliothèque vidée.');
+    } catch (err) {
+      console.warn('Erreur effacement bibliothèque :', err);
+    }
+  }
+
+  function openLibraryModal() {
+    if (!el.libraryModal) return;
+    resetClearArm();
+    el.libraryModal.hidden = false;
+    renderLibraryUI();
+    refreshLibrary();
+    if (el.librarySearch) el.librarySearch.focus();
+  }
+
+  function closeLibraryModal() {
+    if (!el.libraryModal) return;
+    resetClearArm();
+    el.libraryModal.hidden = true;
   }
 
   /* ==================== Onglets Photo / Chat IA ==================== */
@@ -5337,18 +6561,19 @@ body.is-fs-open {
       }
       appendChatMessage('ai', reply);
 
+      await saveCurrentTutorialToLibrary();
       setProgress(100, 'Terminé !', 'Votre tutoriel « ' + plan.subject + ' » est prêt.');
       if (fellBackFromImageQuota) {
         setStatus(
           el.statusBanner,
           'info',
-          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre dessin a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre dessin a été généré automatiquement en mode Vectoriel IA (Gratuit) ! Enregistré dans votre bibliothèque.'
         );
       } else {
         setStatus(
           el.statusBanner,
           'success',
-          'Tutoriel généré depuis le chat en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' !'
+          'Tutoriel généré depuis le chat en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
         );
       }
 
@@ -5550,21 +6775,23 @@ body.is-fs-open {
         });
       }
 
+      await saveCurrentTutorialToLibrary();
       setProgress(100, 'Terminé !', 'Votre tutoriel en ' + total + ' étapes est prêt.');
       if (fellBackFromImageQuota) {
         setStatus(
           el.statusBanner,
           'info',
-          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) ! Enregistré dans votre bibliothèque.'
         );
       } else {
         setStatus(
           el.statusBanner,
           'success',
-          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Naviguez entre les étapes ou exportez la planche.'
+          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
         );
       }
       state.currentStepIndex = 0;
+      renderHeaderInfo();
       renderStepStrip();
       renderCurrentStep();
       renderSheetView();
@@ -5677,6 +6904,8 @@ body.is-fs-open {
         el.regenNote.value = '';
         showToast('Étape ' + (idx + 1) + ' régénérée !');
       }
+      await saveCurrentTutorialToLibrary();
+      renderHeaderInfo();
     } catch (err) {
       if (err && err.name !== 'AbortError') {
         setStatus(el.statusBanner, 'error', err.message || 'Impossible de régénérer cette étape.');
@@ -6295,11 +7524,48 @@ body.is-fs-open {
       }, { passive: true });
     }
 
+    // Bibliothèque / Historique
+    if (el.openLibraryBtn) {
+      el.openLibraryBtn.addEventListener('click', openLibraryModal);
+    }
+    if (el.sidebarLibraryAllBtn) {
+      el.sidebarLibraryAllBtn.addEventListener('click', openLibraryModal);
+    }
+    if (el.closeLibraryBtn) {
+      el.closeLibraryBtn.addEventListener('click', closeLibraryModal);
+    }
+    if (el.libraryModal) {
+      el.libraryModal.addEventListener('click', function (e) {
+        if (e.target === el.libraryModal) closeLibraryModal();
+      });
+    }
+    if (el.librarySearch) {
+      el.librarySearch.addEventListener('input', function () {
+        state.libraryQuery = el.librarySearch.value;
+        renderLibraryUI();
+      });
+    }
+    if (el.libraryFilterGroup) {
+      Array.prototype.forEach.call(el.libraryFilterGroup.querySelectorAll('.seg-btn'), function (btn) {
+        btn.addEventListener('click', function () {
+          state.libraryFilter = btn.dataset.filter || 'all';
+          renderLibraryUI();
+        });
+      });
+    }
+    if (el.clearLibraryBtn) {
+      el.clearLibraryBtn.addEventListener('click', handleClearLibraryClick);
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (state.fullscreenOpen) {
           closeFullscreen();
+          return;
+        }
+        if (el.libraryModal && !el.libraryModal.hidden) {
+          closeLibraryModal();
           return;
         }
         if (!el.apiModal.hidden) {
@@ -6308,7 +7574,7 @@ body.is-fs-open {
         }
       }
       var tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden || (el.libraryModal && !el.libraryModal.hidden)) return;
       if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
       if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {
@@ -6326,6 +7592,11 @@ body.is-fs-open {
   /* ==================== Démarrage ==================== */
   bindEvents();
   loadDemo('gaulois');
+  refreshLibrary().then(function () {
+    if (state.libraryItems.length > 0 && !state.isGenerating && state.tutorial && state.tutorial.isDemo) {
+      openSavedTutorial(state.libraryItems[0].id, { silent: true });
+    }
+  });
 })();
 
 </script>

@@ -86,14 +86,33 @@
     sourceTab: 'photo', // 'photo' | 'chat'
     chatHistory: [], // [{ role: 'user' | 'assistant', text: string }]
     fullscreenOpen: false,
-    fsZoom: 1
+    fsZoom: 1,
+    libraryItems: [],
+    libraryFilter: 'all', // 'all' | 'photo' | 'chat'
+    libraryQuery: '',
+    clearLibraryArmed: false
   };
 
   /* ==================== Références DOM ==================== */
   var el = {
+    openLibraryBtn: document.getElementById('open-library-btn'),
+    libraryCountBadge: document.getElementById('library-count-badge'),
     openApiBtn: document.getElementById('open-api-btn'),
     apiDot: document.getElementById('api-dot'),
     apiBtnLabel: document.getElementById('api-btn-label'),
+
+    sidebarLibraryCount: document.getElementById('sidebar-library-count'),
+    sidebarLibraryAllBtn: document.getElementById('sidebar-library-all-btn'),
+    sidebarLibraryList: document.getElementById('sidebar-library-list'),
+
+    libraryModal: document.getElementById('library-modal'),
+    closeLibraryBtn: document.getElementById('close-library-btn'),
+    librarySearch: document.getElementById('library-search'),
+    libraryFilterGroup: document.getElementById('library-filter-group'),
+    libraryGrid: document.getElementById('library-grid'),
+    libraryEmpty: document.getElementById('library-empty'),
+    libraryFooterCount: document.getElementById('library-footer-count'),
+    clearLibraryBtn: document.getElementById('clear-library-btn'),
 
     sourceModeGroup: document.getElementById('source-mode-group'),
     sourceTabPhoto: document.getElementById('source-tab-photo'),
@@ -387,6 +406,9 @@
     if (state.tutorial.isDemo) {
       el.modeTag.textContent = 'Mode Démo';
       el.modeTag.className = 'mode-tag';
+    } else if (state.tutorial.savedInLibrary) {
+      el.modeTag.textContent = 'Bibliothèque';
+      el.modeTag.className = 'mode-tag is-ai';
     } else {
       el.modeTag.textContent = 'Généré par IA';
       el.modeTag.className = 'mode-tag is-ai';
@@ -737,6 +759,336 @@
     renderCurrentStep();
     renderSheetView();
     syncSettingsUI();
+    renderLibraryUI();
+  }
+
+  /* ==================== Bibliothèque / Historique local ==================== */
+  var clearArmTimer = null;
+
+  function resetClearArm() {
+    state.clearLibraryArmed = false;
+    clearTimeout(clearArmTimer);
+    if (el.clearLibraryBtn) {
+      el.clearLibraryBtn.textContent = 'Tout effacer';
+    }
+  }
+
+  function formatCountLabel(n) {
+    return n + (n > 1 ? ' dessins' : ' dessin');
+  }
+
+  function getFilteredLibraryItems() {
+    var query = String(state.libraryQuery || '').trim().toLowerCase();
+    return (state.libraryItems || []).filter(function (item) {
+      if (state.libraryFilter === 'chat' && !item.fromChat) return false;
+      if (state.libraryFilter === 'photo' && item.fromChat) return false;
+      if (query) {
+        var hay = (
+          String(item.subject || '') + ' ' +
+          String(item.subjectCategory || '') + ' ' +
+          String(item.proportionTip || '')
+        ).toLowerCase();
+        if (hay.indexOf(query) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderLibraryUI() {
+    var items = state.libraryItems || [];
+    var count = items.length;
+    var activeId = state.tutorial && !state.tutorial.isDemo ? state.tutorial.id : '';
+    var fmtDate = window.CroquisLibrary ? window.CroquisLibrary.formatDate : function () { return ''; };
+
+    if (el.libraryCountBadge) {
+      el.libraryCountBadge.textContent = String(count);
+      el.libraryCountBadge.hidden = count === 0;
+    }
+    if (el.sidebarLibraryCount) {
+      el.sidebarLibraryCount.textContent = String(count);
+      el.sidebarLibraryCount.hidden = count === 0;
+    }
+    if (el.sidebarLibraryAllBtn) {
+      el.sidebarLibraryAllBtn.hidden = count === 0;
+    }
+    if (el.libraryFooterCount) {
+      el.libraryFooterCount.textContent = formatCountLabel(count);
+    }
+    if (el.clearLibraryBtn) {
+      el.clearLibraryBtn.hidden = count === 0;
+      if (count === 0) resetClearArm();
+    }
+
+    // Panneau latéral (4 plus récents)
+    if (el.sidebarLibraryList) {
+      el.sidebarLibraryList.innerHTML = '';
+      if (!count) {
+        var hint = document.createElement('p');
+        hint.className = 'lib-empty-hint';
+        hint.textContent = 'Vos dessins générés avec l’IA seront enregistrés automatiquement ici.';
+        el.sidebarLibraryList.appendChild(hint);
+      } else {
+        items.slice(0, 4).forEach(function (item) {
+          var card = document.createElement('div');
+          card.className = 'lib-mini-card' + (item.id === activeId ? ' is-active' : '');
+
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'lib-mini-open';
+          openBtn.addEventListener('click', function () {
+            if (!state.isGenerating) openSavedTutorial(item.id);
+          });
+
+          var thumbSrc = item.thumbnail || item.referenceImage || '';
+          if (thumbSrc) {
+            var img = document.createElement('img');
+            img.src = thumbSrc;
+            img.alt = item.subject || 'Dessin enregistré';
+            openBtn.appendChild(img);
+          } else {
+            var ph = document.createElement('span');
+            ph.className = 'lib-mini-ph';
+            ph.textContent = '—';
+            openBtn.appendChild(ph);
+          }
+
+          var metaWrap = document.createElement('span');
+          metaWrap.className = 'lib-mini-text';
+          var title = document.createElement('span');
+          title.className = 'lib-mini-title';
+          title.textContent = item.subject || 'Mon dessin';
+          var meta = document.createElement('span');
+          meta.className = 'lib-mini-meta';
+          meta.textContent =
+            (item.fromChat ? 'Chat IA' : 'Photo') + ' · ' +
+            ((item.steps && item.steps.length) || 0) + ' étapes · ' +
+            fmtDate(item.updatedAt);
+          metaWrap.appendChild(title);
+          metaWrap.appendChild(meta);
+          openBtn.appendChild(metaWrap);
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'lib-del-btn';
+          delBtn.title = 'Supprimer ce dessin';
+          delBtn.setAttribute('aria-label', 'Supprimer ' + (item.subject || 'ce dessin'));
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deleteSavedTutorial(item.id);
+          });
+
+          card.appendChild(openBtn);
+          card.appendChild(delBtn);
+          el.sidebarLibraryList.appendChild(card);
+        });
+      }
+    }
+
+    // Grille de la modale Bibliothèque
+    if (el.libraryFilterGroup) {
+      Array.prototype.forEach.call(el.libraryFilterGroup.querySelectorAll('.seg-btn'), function (b) {
+        b.classList.toggle('is-active', b.dataset.filter === state.libraryFilter);
+      });
+    }
+    if (el.libraryGrid && el.libraryEmpty) {
+      el.libraryGrid.innerHTML = '';
+      var filtered = getFilteredLibraryItems();
+      if (!filtered.length) {
+        el.libraryEmpty.hidden = false;
+        el.libraryEmpty.textContent = count === 0
+          ? 'Aucun dessin enregistré pour le moment. Générez un croquis depuis une photo ou le Chat IA !'
+          : 'Aucun dessin ne correspond à votre recherche.';
+      } else {
+        el.libraryEmpty.hidden = true;
+        filtered.forEach(function (item) {
+          var card = document.createElement('article');
+          card.className = 'lib-card' + (item.id === activeId ? ' is-active' : '');
+
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'lib-card-open';
+          openBtn.addEventListener('click', function () {
+            if (!state.isGenerating) openSavedTutorial(item.id);
+          });
+
+          var thumbBox = document.createElement('div');
+          thumbBox.className = 'lib-card-thumb';
+          var badge = document.createElement('span');
+          badge.className = 'lib-card-source' + (item.fromChat ? ' is-chat' : '');
+          badge.textContent = item.fromChat ? 'Chat IA' : 'Photo';
+          thumbBox.appendChild(badge);
+
+          var thumbSrc = item.thumbnail || item.referenceImage || '';
+          if (thumbSrc) {
+            var img = document.createElement('img');
+            img.src = thumbSrc;
+            img.alt = item.subject || 'Dessin enregistré';
+            thumbBox.appendChild(img);
+          } else {
+            var ph = document.createElement('span');
+            ph.className = 'step-thumb-placeholder';
+            ph.textContent = 'Sans aperçu';
+            thumbBox.appendChild(ph);
+          }
+
+          var body = document.createElement('div');
+          body.className = 'lib-card-body';
+          var h = document.createElement('h3');
+          h.className = 'lib-card-title';
+          h.textContent = item.subject || 'Mon dessin';
+          var m = document.createElement('p');
+          m.className = 'lib-card-meta';
+          m.textContent =
+            ((item.steps && item.steps.length) || 0) + ' étapes · ' +
+            (item.renderMode === 'image' ? 'Image HD' : 'Vectoriel') + ' · ' +
+            fmtDate(item.updatedAt);
+          body.appendChild(h);
+          body.appendChild(m);
+
+          openBtn.appendChild(thumbBox);
+          openBtn.appendChild(body);
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'lib-del-btn lib-card-del';
+          delBtn.title = 'Supprimer ce dessin';
+          delBtn.setAttribute('aria-label', 'Supprimer ' + (item.subject || 'ce dessin'));
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            deleteSavedTutorial(item.id);
+          });
+
+          card.appendChild(openBtn);
+          card.appendChild(delBtn);
+          el.libraryGrid.appendChild(card);
+        });
+      }
+    }
+  }
+
+  async function refreshLibrary() {
+    if (!window.CroquisLibrary) return;
+    try {
+      state.libraryItems = await window.CroquisLibrary.list();
+      renderLibraryUI();
+    } catch (err) {
+      console.warn('Impossible de lire la bibliothèque locale :', err);
+    }
+  }
+
+  async function saveCurrentTutorialToLibrary() {
+    if (!window.CroquisLibrary || !state.tutorial || state.tutorial.isDemo) return false;
+    try {
+      var record = window.CroquisLibrary.serializeTutorial(
+        state.tutorial,
+        state.tutorial.fromChat ? state.chatHistory : null
+      );
+      await window.CroquisLibrary.save(record);
+      state.tutorial.savedInLibrary = true;
+      state.tutorial.createdAt = record.createdAt;
+      state.tutorial.updatedAt = record.updatedAt;
+      await refreshLibrary();
+      return true;
+    } catch (err) {
+      console.warn('Sauvegarde bibliothèque échouée :', err);
+      return false;
+    }
+  }
+
+  async function openSavedTutorial(id, options) {
+    if (!window.CroquisLibrary) return;
+    var silent = Boolean(options && options.silent);
+    try {
+      var record = state.libraryItems.find(function (it) { return it.id === id; });
+      if (!record) record = await window.CroquisLibrary.get(id);
+      if (!record) {
+        if (!silent) showToast('Dessin introuvable dans la bibliothèque.');
+        return;
+      }
+      var hydrated = window.CroquisLibrary.hydrateTutorial(record, window.CroquisAI.dataUrlToParts);
+      if (!hydrated) return;
+      state.tutorial = hydrated;
+      state.currentStepIndex = 0;
+
+      if (record.fromChat && el.chatMessages) {
+        state.chatHistory = Array.isArray(record.chatHistory) ? record.chatHistory.slice(-12) : [];
+        el.chatMessages.innerHTML = '';
+        if (state.chatHistory.length) {
+          state.chatHistory.forEach(function (m) {
+            appendChatMessage(m.role === 'user' ? 'user' : 'ai', m.text);
+          });
+        } else {
+          appendChatMessage('ai', 'Dessin « ' + hydrated.subject + ' » rouvert depuis votre bibliothèque. Demandez une modification ou un nouveau sujet !');
+        }
+      }
+
+      if (!silent) {
+        closeLibraryModal();
+        setStatus(el.statusBanner, '', '');
+        showToast('« ' + hydrated.subject + ' » ouvert depuis la bibliothèque.');
+      }
+      renderAll();
+      if (!silent && window.innerWidth <= 960 && el.studioSection && typeof el.studioSection.scrollIntoView === 'function') {
+        el.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (err) {
+      console.warn('Erreur ouverture bibliothèque :', err);
+    }
+  }
+
+  async function deleteSavedTutorial(id) {
+    if (!window.CroquisLibrary) return;
+    try {
+      await window.CroquisLibrary.remove(id);
+      if (state.tutorial && state.tutorial.id === id) {
+        state.tutorial.savedInLibrary = false;
+        renderHeaderInfo();
+      }
+      await refreshLibrary();
+      showToast('Dessin supprimé de la bibliothèque.');
+    } catch (err) {
+      console.warn('Erreur suppression bibliothèque :', err);
+    }
+  }
+
+  async function handleClearLibraryClick() {
+    if (!window.CroquisLibrary || !state.libraryItems.length) return;
+    if (!state.clearLibraryArmed) {
+      state.clearLibraryArmed = true;
+      if (el.clearLibraryBtn) el.clearLibraryBtn.textContent = 'Confirmer l’effacement ?';
+      clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(resetClearArm, 4000);
+      return;
+    }
+    resetClearArm();
+    try {
+      await window.CroquisLibrary.clear();
+      if (state.tutorial && !state.tutorial.isDemo) {
+        state.tutorial.savedInLibrary = false;
+        renderHeaderInfo();
+      }
+      await refreshLibrary();
+      showToast('Bibliothèque vidée.');
+    } catch (err) {
+      console.warn('Erreur effacement bibliothèque :', err);
+    }
+  }
+
+  function openLibraryModal() {
+    if (!el.libraryModal) return;
+    resetClearArm();
+    el.libraryModal.hidden = false;
+    renderLibraryUI();
+    refreshLibrary();
+    if (el.librarySearch) el.librarySearch.focus();
+  }
+
+  function closeLibraryModal() {
+    if (!el.libraryModal) return;
+    resetClearArm();
+    el.libraryModal.hidden = true;
   }
 
   /* ==================== Onglets Photo / Chat IA ==================== */
@@ -995,18 +1347,19 @@
       }
       appendChatMessage('ai', reply);
 
+      await saveCurrentTutorialToLibrary();
       setProgress(100, 'Terminé !', 'Votre tutoriel « ' + plan.subject + ' » est prêt.');
       if (fellBackFromImageQuota) {
         setStatus(
           el.statusBanner,
           'info',
-          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre dessin a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre dessin a été généré automatiquement en mode Vectoriel IA (Gratuit) ! Enregistré dans votre bibliothèque.'
         );
       } else {
         setStatus(
           el.statusBanner,
           'success',
-          'Tutoriel généré depuis le chat en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' !'
+          'Tutoriel généré depuis le chat en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
         );
       }
 
@@ -1208,21 +1561,23 @@
         });
       }
 
+      await saveCurrentTutorialToLibrary();
       setProgress(100, 'Terminé !', 'Votre tutoriel en ' + total + ' étapes est prêt.');
       if (fellBackFromImageQuota) {
         setStatus(
           el.statusBanner,
           'info',
-          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) ! Enregistré dans votre bibliothèque.'
         );
       } else {
         setStatus(
           el.statusBanner,
           'success',
-          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Naviguez entre les étapes ou exportez la planche.'
+          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
         );
       }
       state.currentStepIndex = 0;
+      renderHeaderInfo();
       renderStepStrip();
       renderCurrentStep();
       renderSheetView();
@@ -1335,6 +1690,8 @@
         el.regenNote.value = '';
         showToast('Étape ' + (idx + 1) + ' régénérée !');
       }
+      await saveCurrentTutorialToLibrary();
+      renderHeaderInfo();
     } catch (err) {
       if (err && err.name !== 'AbortError') {
         setStatus(el.statusBanner, 'error', err.message || 'Impossible de régénérer cette étape.');
@@ -1953,11 +2310,48 @@
       }, { passive: true });
     }
 
+    // Bibliothèque / Historique
+    if (el.openLibraryBtn) {
+      el.openLibraryBtn.addEventListener('click', openLibraryModal);
+    }
+    if (el.sidebarLibraryAllBtn) {
+      el.sidebarLibraryAllBtn.addEventListener('click', openLibraryModal);
+    }
+    if (el.closeLibraryBtn) {
+      el.closeLibraryBtn.addEventListener('click', closeLibraryModal);
+    }
+    if (el.libraryModal) {
+      el.libraryModal.addEventListener('click', function (e) {
+        if (e.target === el.libraryModal) closeLibraryModal();
+      });
+    }
+    if (el.librarySearch) {
+      el.librarySearch.addEventListener('input', function () {
+        state.libraryQuery = el.librarySearch.value;
+        renderLibraryUI();
+      });
+    }
+    if (el.libraryFilterGroup) {
+      Array.prototype.forEach.call(el.libraryFilterGroup.querySelectorAll('.seg-btn'), function (btn) {
+        btn.addEventListener('click', function () {
+          state.libraryFilter = btn.dataset.filter || 'all';
+          renderLibraryUI();
+        });
+      });
+    }
+    if (el.clearLibraryBtn) {
+      el.clearLibraryBtn.addEventListener('click', handleClearLibraryClick);
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (state.fullscreenOpen) {
           closeFullscreen();
+          return;
+        }
+        if (el.libraryModal && !el.libraryModal.hidden) {
+          closeLibraryModal();
           return;
         }
         if (!el.apiModal.hidden) {
@@ -1966,7 +2360,7 @@
         }
       }
       var tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden || (el.libraryModal && !el.libraryModal.hidden)) return;
       if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
       if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {
@@ -1984,4 +2378,9 @@
   /* ==================== Démarrage ==================== */
   bindEvents();
   loadDemo('gaulois');
+  refreshLibrary().then(function () {
+    if (state.libraryItems.length > 0 && !state.isGenerating && state.tutorial && state.tutorial.isDemo) {
+      openSavedTutorial(state.libraryItems[0].id, { silent: true });
+    }
+  });
 })();
