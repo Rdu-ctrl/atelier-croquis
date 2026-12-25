@@ -306,7 +306,7 @@
       return;
     }
     setStatus(el.statusBanner, '', '');
-    window.CroquisAI.prepareImageForApi(file, 1024)
+    window.CroquisAI.prepareImageForApi(file, 896)
       .then(function (imgInfo) {
         state.uploadedImage = {
           dataUrl: imgInfo.dataUrl,

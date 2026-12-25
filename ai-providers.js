@@ -114,7 +114,7 @@
   }
 
   function prepareImageForApi(fileOrDataUrl, maxSide) {
-    var limit = maxSide || 1024;
+    var limit = maxSide || 896;
     return new Promise(function (resolve, reject) {
       var loadUrl = function (src) {
         var img = new Image();
@@ -138,7 +138,7 @@
           ctx.drawImage(img, 0, 0, tw, th);
 
           var mimeType = 'image/jpeg';
-          var dataUrl = canvas.toDataURL(mimeType, 0.9);
+          var dataUrl = canvas.toDataURL(mimeType, 0.84);
           var parts = dataUrlToParts(dataUrl);
           resolve({
             dataUrl: dataUrl,
@@ -170,19 +170,60 @@
     });
   }
 
+  function sanitizeApiKey(rawKey, provider) {
+    var providerName = provider === 'openai' ? 'OpenAI' : 'Google Gemini';
+    var clean = String(rawKey || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    if (!clean) {
+      throw new Error('Aucune clé API ' + providerName + ' configurée. Cliquez sur « Configurer l’API » en haut à droite.');
+    }
+    if (
+      clean.indexOf('\u2026') !== -1 ||
+      clean.indexOf('...') !== -1 ||
+      clean.indexOf('\u2022') !== -1 ||
+      clean.indexOf('*') !== -1
+    ) {
+      throw new Error(
+        'La clé API ' + providerName + ' semble tronquée ou masquée (elle contient « … », « • » ou « * »). ' +
+        'Utilisez le bouton Copier dans Google AI Studio pour récupérer la clé complète (environ 39 caractères pour Gemini).'
+      );
+    }
+    if (!/^[\x21-\x7E]+$/.test(clean)) {
+      throw new Error(
+        'La clé API ' + providerName + ' contient des espaces ou des caractères invalides. ' +
+        'Effacez le champ et recollez la clé complète sans saut de ligne.'
+      );
+    }
+    return clean;
+  }
+
   /* ==================== Gestion d'erreurs explicites ==================== */
 
   function formatApiError(provider, status, payload, fallbackMessage) {
     var providerName = provider === 'openai' ? 'OpenAI' : 'Google Gemini';
     var detail = '';
+    var errorStatus = '';
     if (payload && typeof payload === 'object') {
       if (payload.error && typeof payload.error.message === 'string') {
         detail = payload.error.message;
       } else if (typeof payload.message === 'string') {
         detail = payload.message;
       }
+      if (payload.error && typeof payload.error.status === 'string') {
+        errorStatus = payload.error.status;
+      }
     }
 
+    if (
+      status === 400 &&
+      (/API_KEY_INVALID|API key not valid/i.test(detail) ||
+        (/INVALID_ARGUMENT/i.test(errorStatus) && /key/i.test(detail)))
+    ) {
+      return (
+        'Clé API ' + providerName + ' invalide (HTTP 400). ' +
+        'Vérifiez que vous avez collé la clé complète dans « Configurer l’API ».' +
+        (detail ? ' Détail : ' + detail : '')
+      );
+    }
     if (status === 401 || status === 403) {
       return (
         'Clé API ' + providerName + ' invalide ou non autorisée (HTTP ' + status + '). ' +
@@ -226,12 +267,24 @@
     }
     if (err instanceof TypeError) {
       var providerName = provider === 'openai' ? 'OpenAI' : 'Google Gemini';
+      var techDetail = err.message ? ' Détail technique : ' + err.message : '';
       return new Error(
-        'Connexion impossible à l’API ' + providerName + ' (erreur réseau ou restriction CORS du navigateur). ' +
-        'Si vous ouvrez cette page dans un aperçu intégré restreint, téléchargez et ouvrez le fichier HTML portable directement dans votre navigateur.'
+        'Connexion impossible à l’API ' + providerName + '. ' +
+        'Vérifiez votre connexion 5G/Wi-Fi, désactivez temporairement un bloqueur de pub/VPN/DNS privé qui pourrait bloquer ' +
+        (provider === 'openai' ? 'api.openai.com' : 'generativelanguage.googleapis.com') +
+        ', et vérifiez votre clé dans « Configurer l’API » → « Tester la clé ».' +
+        techDetail
       );
     }
     return err;
+  }
+
+  async function doFetch(url, fetchOpts, provider) {
+    try {
+      return await fetch(url, fetchOpts);
+    } catch (err) {
+      throw wrapNetworkError(err, provider);
+    }
   }
 
   async function safeJson(response) {
@@ -429,23 +482,30 @@
 
   async function testApiConnection(opts) {
     var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
-    var apiKey = (opts.apiKey || '').trim();
-    if (!apiKey) {
-      return { ok: false, message: 'Veuillez saisir une clé API avant de tester.' };
+    var apiKey;
+    try {
+      apiKey = sanitizeApiKey(opts.apiKey, provider);
+    } catch (keyErr) {
+      return { ok: false, message: keyErr.message };
     }
 
     try {
       var res;
       if (provider === 'gemini') {
-        res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-          method: 'GET',
-          headers: { 'x-goog-api-key': apiKey }
-        });
+        res = await doFetch(
+          'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey),
+          { method: 'GET' },
+          provider
+        );
       } else {
-        res = await fetch('https://api.openai.com/v1/models', {
-          method: 'GET',
-          headers: { Authorization: 'Bearer ' + apiKey }
-        });
+        res = await doFetch(
+          'https://api.openai.com/v1/models',
+          {
+            method: 'GET',
+            headers: { Authorization: 'Bearer ' + apiKey }
+          },
+          provider
+        );
       }
 
       if (!res.ok) {
@@ -457,7 +517,7 @@
         message: 'Connexion ' + PROVIDERS[provider].label + ' réussie ! Votre clé est valide.'
       };
     } catch (err) {
-      return { ok: false, message: wrapNetworkError(err, provider).message };
+      return { ok: false, message: err.message };
     }
   }
 
@@ -465,33 +525,29 @@
 
   async function planDrawingSteps(opts) {
     var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
-    var apiKey = (opts.apiKey || '').trim();
+    var apiKey = sanitizeApiKey(opts.apiKey, provider);
     var numSteps = Number(opts.numSteps) || 5;
     var difficulty = opts.difficulty || 'beginner';
     var highlightColor = opts.highlightColor || 'red';
     var visionModel = (opts.visionModel || PROVIDERS[provider].defaultVisionModel).trim();
 
-    if (!apiKey) {
-      throw new Error('Aucune clé API configurée. Cliquez sur « Configurer l’API » en haut à droite.');
-    }
-
     var prompt = buildPlanPrompt(numSteps, difficulty, highlightColor);
+    var res;
+    var data;
+    var textOutput = '';
 
-    try {
-      var res;
-      var data;
-      var textOutput = '';
-
-      if (provider === 'gemini') {
-        var gUrl =
-          'https://generativelanguage.googleapis.com/v1beta/models/' +
-          encodeURIComponent(visionModel) +
-          ':generateContent';
-        res = await fetch(gUrl, {
+    if (provider === 'gemini') {
+      var gUrl =
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(visionModel) +
+        ':generateContent?key=' +
+        encodeURIComponent(apiKey);
+      res = await doFetch(
+        gUrl,
+        {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey
+            'Content-Type': 'application/json'
           },
           signal: opts.signal,
           body: JSON.stringify({
@@ -512,15 +568,19 @@
               responseMimeType: 'application/json'
             }
           })
-        });
-        data = await safeJson(res);
-        if (!res.ok) {
-          throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
-        }
-        var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-        textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
-      } else {
-        res = await fetch('https://api.openai.com/v1/chat/completions', {
+        },
+        provider
+      );
+      data = await safeJson(res);
+      if (!res.ok) {
+        throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
+      }
+      var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+      textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
+    } else {
+      res = await doFetch(
+        'https://api.openai.com/v1/chat/completions',
+        {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -545,67 +605,63 @@
               }
             ]
           })
-        });
-        data = await safeJson(res);
-        if (!res.ok) {
-          throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
-        }
-        var choice = data && data.choices && data.choices[0] && data.choices[0].message;
-        textOutput = (choice && choice.content) || '';
+        },
+        provider
+      );
+      data = await safeJson(res);
+      if (!res.ok) {
+        throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
       }
-
-      var parsed = extractJsonFromText(textOutput);
-      return normalizePlan(parsed, numSteps);
-    } catch (err) {
-      throw wrapNetworkError(err, provider);
+      var choice = data && data.choices && data.choices[0] && data.choices[0].message;
+      textOutput = (choice && choice.content) || '';
     }
+
+    var parsed = extractJsonFromText(textOutput);
+    return normalizePlan(parsed, numSteps);
   }
 
   /* ==================== Phase 2 : Génération Image-to-Image ==================== */
 
   async function generateStepImage(opts) {
     var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
-    var apiKey = (opts.apiKey || '').trim();
+    var apiKey = sanitizeApiKey(opts.apiKey, provider);
     var imageModel = (opts.imageModel || PROVIDERS[provider].defaultImageModel).trim();
-    if (!apiKey) {
-      throw new Error('Aucune clé API configurée.');
-    }
 
     var prompt = buildStepImagePrompt(opts);
     var original = opts.originalImage;
     var previous = opts.previousStepImage || null;
+    var res;
+    var data;
 
-    try {
-      var res;
-      var data;
-
-      if (provider === 'gemini') {
-        var parts = [
-          { text: prompt },
-          {
-            inline_data: {
-              mime_type: original.mimeType || 'image/jpeg',
-              data: original.base64
-            }
+    if (provider === 'gemini') {
+      var parts = [
+        { text: prompt },
+        {
+          inline_data: {
+            mime_type: original.mimeType || 'image/jpeg',
+            data: original.base64
           }
-        ];
-        if (previous && previous.base64) {
-          parts.push({
-            inline_data: {
-              mime_type: previous.mimeType || 'image/png',
-              data: previous.base64
-            }
-          });
         }
-        var gUrl =
-          'https://generativelanguage.googleapis.com/v1beta/models/' +
-          encodeURIComponent(imageModel) +
-          ':generateContent';
-        res = await fetch(gUrl, {
+      ];
+      if (previous && previous.base64) {
+        parts.push({
+          inline_data: {
+            mime_type: previous.mimeType || 'image/png',
+            data: previous.base64
+          }
+        });
+      }
+      var gUrl =
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(imageModel) +
+        ':generateContent?key=' +
+        encodeURIComponent(apiKey);
+      res = await doFetch(
+        gUrl,
+        {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey
+            'Content-Type': 'application/json'
           },
           signal: opts.signal,
           body: JSON.stringify({
@@ -614,48 +670,51 @@
               responseModalities: ['TEXT', 'IMAGE']
             }
           })
-        });
-        data = await safeJson(res);
-        if (!res.ok) {
-          throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
-        }
-        return extractGeminiImage(data);
+        },
+        provider
+      );
+      data = await safeJson(res);
+      if (!res.ok) {
+        throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
       }
+      return extractGeminiImage(data);
+    }
 
-      // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
-      var formData = new FormData();
-      formData.append('model', imageModel);
-      formData.append('prompt', prompt);
-      formData.append('size', '1024x1024');
+    // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
+    var formData = new FormData();
+    formData.append('model', imageModel);
+    formData.append('prompt', prompt);
+    formData.append('size', '1024x1024');
+    formData.append(
+      'image[]',
+      base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
+      'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
+    );
+    if (previous && previous.base64) {
       formData.append(
         'image[]',
-        base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
-        'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
+        base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
+        'previous_step.png'
       );
-      if (previous && previous.base64) {
-        formData.append(
-          'image[]',
-          base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
-          'previous_step.png'
-        );
-      }
+    }
 
-      res = await fetch('https://api.openai.com/v1/images/edits', {
+    res = await doFetch(
+      'https://api.openai.com/v1/images/edits',
+      {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + apiKey
         },
         signal: opts.signal,
         body: formData
-      });
-      data = await safeJson(res);
-      if (!res.ok) {
-        throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
-      }
-      return extractOpenAIImage(data);
-    } catch (err) {
-      throw wrapNetworkError(err, provider);
+      },
+      provider
+    );
+    data = await safeJson(res);
+    if (!res.ok) {
+      throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
     }
+    return extractOpenAIImage(data);
   }
 
   var api = {
@@ -665,7 +724,9 @@
     dataUrlToParts: dataUrlToParts,
     base64ToBlob: base64ToBlob,
     prepareImageForApi: prepareImageForApi,
+    sanitizeApiKey: sanitizeApiKey,
     formatApiError: formatApiError,
+    wrapNetworkError: wrapNetworkError,
     extractGeminiImage: extractGeminiImage,
     extractOpenAIImage: extractOpenAIImage,
     buildPlanPrompt: buildPlanPrompt,
