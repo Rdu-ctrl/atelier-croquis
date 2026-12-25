@@ -90,7 +90,10 @@
     libraryItems: [],
     libraryFilter: 'all', // 'all' | 'photo' | 'chat'
     libraryQuery: '',
-    clearLibraryArmed: false
+    clearLibraryArmed: false,
+    rawUploadedImage: null, // { dataUrl, width, height, name }
+    cropRect: { x: 0, y: 0, w: 1, h: 1 },
+    cropDrag: null
   };
 
   /* ==================== Références DOM ==================== */
@@ -114,11 +117,24 @@
     libraryFooterCount: document.getElementById('library-footer-count'),
     clearLibraryBtn: document.getElementById('clear-library-btn'),
 
+    cropModal: document.getElementById('crop-modal'),
+    closeCropBtn: document.getElementById('close-crop-btn'),
+    cropStage: document.getElementById('crop-stage'),
+    cropImg: document.getElementById('crop-img'),
+    cropBox: document.getElementById('crop-box'),
+    cropResetBtn: document.getElementById('crop-reset-btn'),
+    cropCancelBtn: document.getElementById('crop-cancel-btn'),
+    cropApplyBtn: document.getElementById('crop-apply-btn'),
+
     sourceModeGroup: document.getElementById('source-mode-group'),
     sourceTabPhoto: document.getElementById('source-tab-photo'),
     sourceTabChat: document.getElementById('source-tab-chat'),
     sourcePhotoPane: document.getElementById('source-photo-pane'),
     sourceChatPane: document.getElementById('source-chat-pane'),
+
+    photoFocusInput: document.getElementById('photo-focus-input'),
+    cropPhotoBtn: document.getElementById('crop-photo-btn'),
+    renderModeHint: document.getElementById('render-mode-hint'),
 
     chatResetBtn: document.getElementById('chat-reset-btn'),
     chatMessages: document.getElementById('chat-messages'),
@@ -305,7 +321,19 @@
     Array.prototype.forEach.call(el.highlightGroup.querySelectorAll('.swatch-btn'), function (b) {
       b.classList.toggle('is-active', b.dataset.color === state.settings.highlightColor);
     });
+    updateRenderModeHint();
     updateApiBadge();
+  }
+
+  function updateRenderModeHint() {
+    if (!el.renderModeHint) return;
+    if (state.settings.renderMode === 'image') {
+      el.renderModeHint.textContent = 'Image HD : dessin redessiné par l’IA à chaque étape (compte API payant requis).';
+    } else if (state.sourceTab === 'chat') {
+      el.renderModeHint.textContent = 'Mode Gratuit : modèles d’atelier prêts (renard, dragon, fusée, château, chat, gaulois) ou croquis IA pour tout autre sujet.';
+    } else {
+      el.renderModeHint.textContent = 'Mode Gratuit : traits réels extraits de votre photo + guides géométriques alignés par Gemini.';
+    }
   }
 
   /* ==================== Gestion des exemples démo ==================== */
@@ -361,14 +389,24 @@
     renderAll();
   }
 
-  /* ==================== Import de photo ==================== */
+  /* ==================== Import de photo & Recadrage ==================== */
   function handleSelectedFile(file) {
     if (!file || !file.type || file.type.indexOf('image/') !== 0) {
       setStatus(el.statusBanner, 'error', 'Veuillez sélectionner un fichier image valide (JPG, PNG ou WebP).');
       return;
     }
     setStatus(el.statusBanner, '', '');
-    window.CroquisAI.prepareImageForApi(file, 896)
+    window.CroquisAI.prepareImageForApi(file, 1280)
+      .then(function (rawInfo) {
+        state.rawUploadedImage = {
+          dataUrl: rawInfo.dataUrl,
+          width: rawInfo.width,
+          height: rawInfo.height,
+          name: file.name || 'photo.jpg'
+        };
+        state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+        return window.CroquisAI.prepareImageForApi(rawInfo.dataUrl, 896);
+      })
       .then(function (imgInfo) {
         state.uploadedImage = {
           dataUrl: imgInfo.dataUrl,
@@ -376,14 +414,14 @@
           mimeType: imgInfo.mimeType,
           width: imgInfo.width,
           height: imgInfo.height,
-          name: file.name || 'photo.jpg'
+          name: state.rawUploadedImage.name
         };
         el.dropZone.hidden = true;
         el.photoPreview.hidden = false;
         el.photoPreviewImg.src = imgInfo.dataUrl;
         el.photoPreviewName.textContent = state.uploadedImage.name;
         el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Prête';
-        showToast('Photo chargée ! Cliquez sur « Générer les étapes avec l’IA ».');
+        showToast('Photo chargée ! Utilisez « Recadrer » pour isoler un seul personnage.');
       })
       .catch(function (err) {
         setStatus(el.statusBanner, 'error', err.message || 'Impossible de préparer cette image.');
@@ -392,10 +430,64 @@
 
   function clearUploadedPhoto() {
     state.uploadedImage = null;
+    state.rawUploadedImage = null;
+    state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
     el.fileInput.value = '';
     el.cameraInput.value = '';
     el.photoPreview.hidden = true;
     el.dropZone.hidden = false;
+  }
+
+  function clampCropVal(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function renderCropBox() {
+    if (!el.cropBox) return;
+    var r = state.cropRect;
+    el.cropBox.style.left = (r.x * 100) + '%';
+    el.cropBox.style.top = (r.y * 100) + '%';
+    el.cropBox.style.width = (r.w * 100) + '%';
+    el.cropBox.style.height = (r.h * 100) + '%';
+  }
+
+  function openCropModal() {
+    if (!state.rawUploadedImage || !el.cropModal) return;
+    el.cropImg.src = state.rawUploadedImage.dataUrl;
+    el.cropModal.hidden = false;
+    renderCropBox();
+  }
+
+  function closeCropModal() {
+    if (!el.cropModal) return;
+    state.cropDrag = null;
+    el.cropModal.hidden = true;
+  }
+
+  function applyCropSelection() {
+    if (!state.rawUploadedImage || !window.CroquisPhotoSketch) return;
+    el.cropApplyBtn.disabled = true;
+    window.CroquisPhotoSketch.cropImageDataUrl(state.rawUploadedImage.dataUrl, state.cropRect, 896)
+      .then(function (imgInfo) {
+        state.uploadedImage = {
+          dataUrl: imgInfo.dataUrl,
+          base64: imgInfo.base64,
+          mimeType: imgInfo.mimeType,
+          width: imgInfo.width,
+          height: imgInfo.height,
+          name: state.rawUploadedImage.name
+        };
+        el.photoPreviewImg.src = imgInfo.dataUrl;
+        el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Recadrée';
+        closeCropModal();
+        showToast('Photo recadrée ! Vous pouvez lancer la génération.');
+      })
+      .catch(function (err) {
+        setStatus(el.statusBanner, 'error', err.message || 'Impossible de recadrer cette photo.');
+      })
+      .finally(function () {
+        el.cropApplyBtn.disabled = false;
+      });
   }
 
   /* ==================== Rendu de l'atelier ==================== */
@@ -941,7 +1033,7 @@
           m.className = 'lib-card-meta';
           m.textContent =
             ((item.steps && item.steps.length) || 0) + ' étapes · ' +
-            (item.renderMode === 'image' ? 'Image HD' : 'Vectoriel') + ' · ' +
+            (item.renderMode === 'image' ? 'Image HD' : (item.renderMode === 'photo-sketch' ? 'Traits photo' : 'Vectoriel')) + ' · ' +
             fmtDate(item.updatedAt);
           body.appendChild(h);
           body.appendChild(m);
@@ -1107,6 +1199,7 @@
     if (el.sourcePhotoPane) el.sourcePhotoPane.hidden = isChat;
     if (el.sourceChatPane) el.sourceChatPane.hidden = !isChat;
     if (el.generateBtn) el.generateBtn.hidden = isChat;
+    updateRenderModeHint();
   }
 
   function appendChatMessage(role, text, isError) {
@@ -1159,6 +1252,51 @@
     var text = String(rawText || '').trim();
     if (!text) return;
 
+    var prevChatTutorial = state.tutorial && !state.tutorial.isDemo && state.tutorial.fromChat ? state.tutorial : null;
+    var currentSubject = prevChatTutorial ? prevChatTutorial.subject : '';
+    var followUp = isFollowUpAdjustment(text, currentSubject);
+    var activeModeSetting = state.settings.renderMode === 'image' ? 'image' : 'vector';
+
+    // Modèles d'atelier (renard endormi, dragon mignon, fusée, château, chat, gaulois)
+    if (activeModeSetting === 'vector' && !followUp && typeof window.findCuratedTutorial === 'function') {
+      var curated = window.findCuratedTutorial(text, state.settings.highlightColor);
+      if (curated) {
+        appendChatMessage('user', text);
+        if (el.chatInput) el.chatInput.value = '';
+        state.tutorial = {
+          id: curated.id,
+          isDemo: false,
+          fromChat: true,
+          isCurated: true,
+          renderMode: 'vector',
+          subject: curated.subject,
+          subjectCategory: curated.subjectCategory,
+          proportionTip: curated.proportionTip,
+          referenceImage: curated.referenceImage,
+          originalImage: null,
+          highlightColor: curated.highlightColor,
+          difficulty: state.settings.difficulty,
+          provider: 'curated',
+          visionModel: '',
+          imageModel: '',
+          steps: curated.steps.map(function (s) { return Object.assign({}, s, { loading: false }); })
+        };
+        var cReply = curated.assistantReply || ('Voici un modèle d’atelier étape par étape pour « ' + curated.subject + ' » !');
+        state.chatHistory.push({ role: 'user', text: text });
+        state.chatHistory.push({ role: 'assistant', text: cReply });
+        if (state.chatHistory.length > 12) state.chatHistory = state.chatHistory.slice(-12);
+        appendChatMessage('ai', cReply);
+        await saveCurrentTutorialToLibrary();
+        setStatus(el.statusBanner, 'success', 'Modèle d’atelier « ' + curated.subject + ' » prêt ! Enregistré dans votre bibliothèque.');
+        state.currentStepIndex = 0;
+        renderAll();
+        if (window.innerWidth <= 960 && el.studioSection && typeof el.studioSection.scrollIntoView === 'function') {
+          el.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+    }
+
     var apiKey = getActiveApiKey();
     if (!apiKey) {
       if (el.chatInput) el.chatInput.value = text;
@@ -1171,9 +1309,6 @@
     if (el.chatInput) el.chatInput.value = '';
 
     var priorHistory = state.chatHistory.slice(-6);
-    var prevChatTutorial = state.tutorial && !state.tutorial.isDemo && state.tutorial.fromChat ? state.tutorial : null;
-    var currentSubject = prevChatTutorial ? prevChatTutorial.subject : '';
-    var followUp = isFollowUpAdjustment(text, currentSubject);
     var previousLayers = followUp && prevChatTutorial && Array.isArray(prevChatTutorial.rawLayers)
       ? prevChatTutorial.rawLayers
       : null;
@@ -1414,12 +1549,13 @@
     var numSteps = state.settings.numSteps;
     var difficulty = state.settings.difficulty;
     var highlightColor = state.settings.highlightColor;
+    var subjectFocus = el.photoFocusInput ? el.photoFocusInput.value.trim() : '';
 
     var controller = new AbortController();
     state.abortController = controller;
     setGeneratingUI(true);
     setStatus(el.statusBanner, '', '');
-    setProgress(8, 'Phase 1/2 : Analyse du sujet…', 'L’IA découpe votre photo en ' + numSteps + ' étapes pédagogiques.');
+    setProgress(8, 'Phase 1/2 : Analyse du sujet…', subjectFocus ? 'Repérage de « ' + subjectFocus + ' »…' : 'L’IA découpe votre photo en ' + numSteps + ' étapes pédagogiques.');
 
     try {
       var plan = await window.CroquisAI.planDrawingSteps({
@@ -1431,16 +1567,24 @@
         numSteps: numSteps,
         difficulty: difficulty,
         highlightColor: highlightColor,
+        subjectFocus: subjectFocus,
         signal: controller.signal,
         onStatus: function (msg) {
           setProgress(10, 'Phase 1/2 : Analyse du sujet…', msg);
         }
       });
 
+      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
       state.tutorial = {
         id: 'ai_' + Date.now(),
         isDemo: false,
-        renderMode: state.settings.renderMode,
+        renderMode: activeMode === 'image' ? 'image' : 'photo-sketch',
+        subjectFocus: subjectFocus,
+        photoPlan: {
+          subjectBox: plan.subjectBox || null,
+          excludeBoxes: plan.excludeBoxes || [],
+          constructionShapes: plan.constructionShapes || []
+        },
         subject: plan.subject,
         subjectCategory: plan.subjectCategory,
         proportionTip: plan.proportionTip,
@@ -1463,7 +1607,6 @@
       renderAll();
 
       var total = state.tutorial.steps.length;
-      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
       var fellBackFromImageQuota = false;
 
       if (activeMode === 'image') {
@@ -1489,6 +1632,7 @@
               imageModel: imageModel,
               originalImage: state.tutorial.originalImage,
               previousStepImage: previousImage,
+              subjectFocus: subjectFocus,
               stepPlan: step,
               stepIndex: i,
               totalSteps: total,
@@ -1516,7 +1660,7 @@
             if (i === 0 && window.CroquisAI.isFreeTierImageQuotaError(imgErr && imgErr.message)) {
               fellBackFromImageQuota = true;
               activeMode = 'vector';
-              state.tutorial.renderMode = 'vector';
+              state.tutorial.renderMode = 'photo-sketch';
               step.loading = false;
               break;
             }
@@ -1530,34 +1674,30 @@
         renderStepStrip();
         renderCurrentStep();
         setProgress(
-          45,
-          'Phase 2/2 : Dessin vectoriel IA…',
+          55,
+          'Phase 2/2 : Extraction des traits fidèles…',
           fellBackFromImageQuota
-            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers le mode Vectoriel IA gratuit…'
-            : 'Création des ' + total + ' calques de dessin progressifs (gratuit).'
+            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers les contours photo fidèles (gratuit)…'
+            : 'Transformation progressive de votre photo en ' + total + ' étapes propres.'
         );
 
-        var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
-          provider: provider,
-          apiKey: apiKey,
-          visionModel: visionModel,
-          originalImage: state.tutorial.originalImage,
+        var sketchSensitivity = difficulty === 'intermediate' ? 0.25 : -0.1;
+        var sketchRes = await window.CroquisPhotoSketch.buildProgressivePhotoSteps({
+          imageDataUrl: state.uploadedImage.dataUrl,
           plan: plan,
           highlightColor: highlightColor,
-          difficulty: difficulty,
-          signal: controller.signal,
-          onStatus: function (msg) {
-            setProgress(55, 'Phase 2/2 : Dessin vectoriel IA…', msg);
-          }
+          useSubjectBox: Boolean(subjectFocus),
+          sensitivity: sketchSensitivity
         });
 
-        state.tutorial.rawLayers = vecResult.rawLayers;
+        state.tutorial.renderMode = 'photo-sketch';
+        state.tutorial.referenceImage = sketchRes.framedReferenceDataUrl || state.uploadedImage.dataUrl;
         state.tutorial.steps.forEach(function (s, idx) {
-          var vImg = vecResult.stepImages[idx];
+          var sImg = sketchRes.stepImages[idx];
           s.loading = false;
-          s.imageUrl = vImg ? vImg.dataUrl : null;
+          s.imageUrl = sImg ? sImg.dataUrl : null;
           s.imageBase64 = null;
-          s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
+          s.imageMimeType = sImg ? sImg.mimeType : 'image/png';
         });
       }
 
@@ -1567,13 +1707,13 @@
         setStatus(
           el.statusBanner,
           'info',
-          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) ! Enregistré dans votre bibliothèque.'
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été créé en Mode Gratuit (traits photo fidèles + guides IA) ! Enregistré dans votre bibliothèque.'
         );
       } else {
         setStatus(
           el.statusBanner,
           'success',
-          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
+          'Tutoriel généré en ' + (activeMode === 'vector' ? 'Mode Gratuit (traits photo + guides IA)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
         );
       }
       state.currentStepIndex = 0;
@@ -1619,7 +1759,82 @@
     setStatus(el.statusBanner, '', '');
 
     try {
-      if (state.tutorial.renderMode === 'vector') {
+      if (state.tutorial.renderMode === 'photo-sketch') {
+        var note = String(el.regenNote.value || '').trim();
+        var srcDataUrl = (state.tutorial.originalImage && state.tutorial.originalImage.dataUrl) || state.tutorial.referenceImage;
+        var simMatch = /(plus simple|moins de traits|epure|épuré|net|propre|léger|leger)/i.test(note);
+        var detMatch = /(plus de d[eé]tails?|plus fonc[eé]|plus marqu[eé]|plus pr[eé]cis)/i.test(note);
+        var basePlan = {
+          subject: state.tutorial.subject,
+          subjectBox: (state.tutorial.photoPlan && state.tutorial.photoPlan.subjectBox) || null,
+          excludeBoxes: (state.tutorial.photoPlan && state.tutorial.photoPlan.excludeBoxes) || [],
+          constructionShapes: (state.tutorial.photoPlan && state.tutorial.photoPlan.constructionShapes) || [],
+          steps: state.tutorial.steps
+        };
+        var sens = state.tutorial.difficulty === 'intermediate' ? 0.25 : -0.1;
+        var useSubBox = Boolean(state.tutorial.subjectFocus);
+
+        if (simMatch && !detMatch) {
+          sens = -0.65;
+          el.stageLoaderText.textContent = 'Simplification des traits…';
+        } else if (detMatch && !simMatch) {
+          sens = 0.65;
+          el.stageLoaderText.textContent = 'Renforcement des détails…';
+        } else if (note && state.tutorial.originalImage && state.tutorial.originalImage.base64) {
+          el.stageLoaderText.textContent = 'Nouvelle analyse ciblée…';
+          var newFocus = [state.tutorial.subjectFocus, note].filter(Boolean).join('. ');
+          var newPlan = await window.CroquisAI.planDrawingSteps({
+            provider: state.settings.provider,
+            apiKey: apiKey,
+            visionModel: state.settings.visionModels[state.settings.provider],
+            imageBase64: state.tutorial.originalImage.base64,
+            mimeType: state.tutorial.originalImage.mimeType,
+            numSteps: state.tutorial.steps.length,
+            difficulty: state.tutorial.difficulty || state.settings.difficulty,
+            highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+            subjectFocus: newFocus,
+            signal: controller.signal
+          });
+          basePlan = newPlan;
+          state.tutorial.subjectFocus = newFocus;
+          state.tutorial.subject = newPlan.subject;
+          state.tutorial.proportionTip = newPlan.proportionTip;
+          state.tutorial.photoPlan = {
+            subjectBox: newPlan.subjectBox || null,
+            excludeBoxes: newPlan.excludeBoxes || [],
+            constructionShapes: newPlan.constructionShapes || []
+          };
+          newPlan.steps.forEach(function (ns, ni) {
+            if (state.tutorial.steps[ni]) {
+              state.tutorial.steps[ni].title = ns.title;
+              state.tutorial.steps[ni].instruction = ns.instruction;
+              state.tutorial.steps[ni].newElements = ns.newElements;
+              state.tutorial.steps[ni].tip = ns.tip;
+              state.tutorial.steps[ni].focusBoxes = ns.focusBoxes;
+            }
+          });
+          useSubBox = true;
+        }
+
+        var reSketch = await window.CroquisPhotoSketch.buildProgressivePhotoSteps({
+          imageDataUrl: srcDataUrl,
+          plan: basePlan,
+          highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+          useSubjectBox: useSubBox,
+          sensitivity: sens
+        });
+        if (reSketch.framedReferenceDataUrl) {
+          state.tutorial.referenceImage = reSketch.framedReferenceDataUrl;
+        }
+        state.tutorial.steps.forEach(function (s, i) {
+          var sImg = reSketch.stepImages[i];
+          s.imageUrl = sImg ? sImg.dataUrl : null;
+          s.imageBase64 = null;
+          s.imageMimeType = 'image/png';
+        });
+        el.regenNote.value = '';
+        showToast('Traits photo ajustés sur toutes les étapes !');
+      } else if (state.tutorial.renderMode === 'vector') {
         el.stageLoaderText.textContent = 'Affinage du dessin vectoriel IA…';
         var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
           provider: state.settings.provider,
@@ -2343,11 +2558,102 @@
       el.clearLibraryBtn.addEventListener('click', handleClearLibraryClick);
     }
 
+    // Recadrage photo
+    if (el.cropPhotoBtn) {
+      el.cropPhotoBtn.addEventListener('click', openCropModal);
+    }
+    if (el.closeCropBtn) {
+      el.closeCropBtn.addEventListener('click', closeCropModal);
+    }
+    if (el.cropCancelBtn) {
+      el.cropCancelBtn.addEventListener('click', closeCropModal);
+    }
+    if (el.cropResetBtn) {
+      el.cropResetBtn.addEventListener('click', function () {
+        state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+        renderCropBox();
+      });
+    }
+    if (el.cropApplyBtn) {
+      el.cropApplyBtn.addEventListener('click', applyCropSelection);
+    }
+    if (el.cropModal) {
+      el.cropModal.addEventListener('click', function (e) {
+        if (e.target === el.cropModal) closeCropModal();
+      });
+    }
+    if (el.cropBox && el.cropStage) {
+      el.cropBox.addEventListener('pointerdown', function (e) {
+        var handle = e.target && e.target.dataset ? e.target.dataset.handle : '';
+        var rect = el.cropStage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        e.preventDefault();
+        state.cropDrag = {
+          mode: handle || 'move',
+          startX: e.clientX,
+          startY: e.clientY,
+          stageW: rect.width,
+          stageH: rect.height,
+          orig: Object.assign({}, state.cropRect)
+        };
+        if (el.cropBox.setPointerCapture && e.pointerId != null) {
+          try { el.cropBox.setPointerCapture(e.pointerId); } catch (_err) {}
+        }
+      });
+
+      el.cropBox.addEventListener('pointermove', function (e) {
+        if (!state.cropDrag) return;
+        var d = state.cropDrag;
+        var dx = (e.clientX - d.startX) / d.stageW;
+        var dy = (e.clientY - d.startY) / d.stageH;
+        var o = d.orig;
+        var minSize = 0.12;
+        var x = o.x;
+        var y = o.y;
+        var w = o.w;
+        var h = o.h;
+
+        if (d.mode === 'move') {
+          x = clampCropVal(o.x + dx, 0, 1 - o.w);
+          y = clampCropVal(o.y + dy, 0, 1 - o.h);
+        } else {
+          if (d.mode.indexOf('w') !== -1) {
+            var nx = clampCropVal(o.x + dx, 0, o.x + o.w - minSize);
+            w = o.x + o.w - nx;
+            x = nx;
+          }
+          if (d.mode.indexOf('e') !== -1) {
+            w = clampCropVal(o.w + dx, minSize, 1 - o.x);
+          }
+          if (d.mode.indexOf('n') !== -1) {
+            var ny = clampCropVal(o.y + dy, 0, o.y + o.h - minSize);
+            h = o.y + o.h - ny;
+            y = ny;
+          }
+          if (d.mode.indexOf('s') !== -1) {
+            h = clampCropVal(o.h + dy, minSize, 1 - o.y);
+          }
+        }
+        state.cropRect = { x: x, y: y, w: w, h: h };
+        renderCropBox();
+      });
+
+      function endCropDrag() {
+        state.cropDrag = null;
+      }
+      el.cropBox.addEventListener('pointerup', endCropDrag);
+      el.cropBox.addEventListener('pointercancel', endCropDrag);
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (state.fullscreenOpen) {
           closeFullscreen();
+          return;
+        }
+        if (el.cropModal && !el.cropModal.hidden) {
+          closeCropModal();
           return;
         }
         if (el.libraryModal && !el.libraryModal.hidden) {
@@ -2360,7 +2666,14 @@
         }
       }
       var tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden || (el.libraryModal && !el.libraryModal.hidden)) return;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        !el.apiModal.hidden ||
+        (el.libraryModal && !el.libraryModal.hidden) ||
+        (el.cropModal && !el.cropModal.hidden)
+      ) return;
       if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
       if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {

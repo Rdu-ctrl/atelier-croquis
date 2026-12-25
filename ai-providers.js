@@ -349,7 +349,7 @@
 
   /* ==================== Construction des prompts ==================== */
 
-  function buildPlanPrompt(numSteps, difficulty, highlightColor, textPrompt, chatHistory, currentSubject) {
+  function buildPlanPrompt(numSteps, difficulty, highlightColor, textPrompt, chatHistory, currentSubject, subjectFocus) {
     var hl = getHighlightMeta(highlightColor);
     var levelText =
       difficulty === 'intermediate'
@@ -357,6 +357,7 @@
         : 'débutant (simplifier les détails superflus, traits clairs et faciles à recopier)';
 
     var isTextMode = Boolean(textPrompt && String(textPrompt).trim());
+    var focusText = subjectFocus ? String(subjectFocus).trim() : '';
     var introLines = [];
     if (isTextMode) {
       introLines.push('Tu es un professeur de dessin franco-belge chaleureux et expert en pédagogie visuelle.');
@@ -376,7 +377,55 @@
     } else {
       introLines.push('Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.');
       introLines.push('Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.');
+      if (focusText) {
+        introLines.push('');
+        introLines.push('CONSIGNE PRIORITAIRE DE SÉLECTION DU SUJET : « ' + focusText + ' ».');
+        introLines.push('Concentre-toi UNIQUEMENT sur ce sujet précis. Ignore complètement tous les autres personnages, animaux et éléments du décor non demandés (ajoute leurs rectangles dans "excludeBoxes").');
+      }
     }
+
+    var jsonLines = [
+      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), avec exactement cette structure :',
+      '{',
+      '  "subject": "Nom court du sujet en français",',
+      '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
+      '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
+      '  "assistantReply": "Une phrase chaleureuse en français pour répondre à l’utilisateur dans le chat et présenter le dessin",'
+    ];
+
+    if (!isTextMode) {
+      jsonLines.push('  "subjectBox": [ymin, xmin, ymax, xmax],');
+      jsonLines.push('  "excludeBoxes": [[ymin, xmin, ymax, xmax]],');
+      jsonLines.push('  "constructionShapes": [');
+      jsonLines.push('    { "type": "ellipse", "cx": 500, "cy": 350, "rx": 180, "ry": 210, "rot": 0 },');
+      jsonLines.push('    { "type": "line", "x1": 500, "y1": 120, "x2": 500, "y2": 880 }');
+      jsonLines.push('  ],');
+    }
+
+    jsonLines.push('  "steps": [');
+    jsonLines.push('    {');
+    jsonLines.push('      "stepNumber": 1,');
+    jsonLines.push('      "phase": "construction | silhouette | structure | details | final",');
+    jsonLines.push('      "title": "Titre court (3 à 6 mots)",');
+    jsonLines.push('      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",');
+    jsonLines.push('      "newElements": ["élément 1", "élément 2"],');
+    jsonLines.push('      "tip": "Astuce courte et encourageante pour débutant",');
+    if (!isTextMode) {
+      jsonLines.push('      "focusBoxes": [[ymin, xmin, ymax, xmax]],');
+    }
+    jsonLines.push('      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, keeping consistent pose and framing"');
+    jsonLines.push('    }');
+    jsonLines.push('  ]');
+    jsonLines.push('}');
+
+    var extraPhotoRules = isTextMode ? [] : [
+      '',
+      'Coordonnées normalisées 0..1000 (origine en haut à gauche de l’image fournie) :',
+      '- "subjectBox" : rectangle [ymin, xmin, ymax, xmax] englobant UNIQUEMENT le sujet choisi (avec une petite marge).',
+      '- "excludeBoxes" : liste de rectangles [ymin, xmin, ymax, xmax] pour les autres personnages/objets explicitement exclus (vide [] s’il n’y en a pas).',
+      '- "constructionShapes" : 6 à 12 formes géométriques simples ("ellipse", "circle", "rect", "line") alignées exactement sur le sujet dans la photo (tête, torse/ventre, bras/jambes, axe vertical, axe des yeux).',
+      '- "focusBoxes" : pour les étapes 3 à ' + (numSteps - 1) + ', 1 à 3 rectangles [ymin, xmin, ymax, xmax] entourant les zones ajoutées à cette étape (vide [] sinon).'
+    ];
 
     return introLines.concat([
       'Niveau visé : ' + levelText + '.',
@@ -386,27 +435,8 @@
       '- Étape 1 (phase="construction") : UNIQUEMENT des formes géométriques très simples (cercles, ovales, trapèzes, cylindres) et des axes de symétrie/repères de proportions. Aucun détail ni contour final.',
       '- Étape 2 (phase="silhouette") : contour extérieur simplifié qui relie les formes géométriques de base (tête, corps, membres, grands volumes).',
       '- Étapes 3 à ' + (numSteps - 1) + ' (phase="structure" puis "details") : ajoute 2 à 4 éléments sémantiques précis par étape dans un ordre logique (ex. casque/oreilles, museau/nez/moustache, yeux/expression, vêtements/accessoires/textures).',
-      '- Étape ' + numSteps + ' (phase="final") : dessin complet au trait noir propre (encrage type livre de dessin / BD), toutes les lignes de construction effacées, sans ombrage photographique complexe.',
-      '',
-      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), avec exactement cette structure :',
-      '{',
-      '  "subject": "Nom court du sujet en français",',
-      '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
-      '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
-      '  "assistantReply": "Une phrase chaleureuse en français pour répondre à l’utilisateur dans le chat et présenter le dessin",',
-      '  "steps": [',
-      '    {',
-      '      "stepNumber": 1,',
-      '      "phase": "construction | silhouette | structure | details | final",',
-      '      "title": "Titre court (3 à 6 mots)",',
-      '      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",',
-      '      "newElements": ["élément 1", "élément 2"],',
-      '      "tip": "Astuce courte et encourageante pour débutant",',
-      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, keeping consistent pose and framing"',
-      '    }',
-      '  ]',
-      '}'
-    ]).join('\n');
+      '- Étape ' + numSteps + ' (phase="final") : dessin complet au trait noir propre (encrage type livre de dessin / BD), toutes les lignes de construction effacées, sans ombrage photographique complexe.'
+    ], extraPhotoRules, [''], jsonLines).join('\n');
   }
 
   function buildStepImagePrompt(opts) {
@@ -418,6 +448,7 @@
     var extraNote = (opts.extraNote || '').trim();
     var hasRef = Boolean(opts.originalImage && opts.originalImage.base64);
     var subjectText = (opts.subject || '').trim();
+    var focusText = (opts.subjectFocus || '').trim();
 
     var styleLine =
       difficulty === 'intermediate'
@@ -432,6 +463,9 @@
         : 'Center the subject cleanly with generous white margins, consistent framing and proportions across every step.',
       styleLine
     ];
+    if (hasRef && focusText) {
+      rules.push('CRITICAL SUBJECT ISOLATION: Draw ONLY "' + focusText + '". Completely omit all other characters, objects, and background scenery.');
+    }
 
     var body = '';
     if (stepIndex === 0) {
@@ -472,6 +506,27 @@
 
   /* ==================== Validation / normalisation du plan ==================== */
 
+  function sanitizeNormBox(box) {
+    if (!Array.isArray(box) || box.length !== 4) return null;
+    var nums = box.map(Number);
+    if (nums.some(function (n) { return !isFinite(n); })) return null;
+    var ymin = Math.max(0, Math.min(1000, nums[0]));
+    var xmin = Math.max(0, Math.min(1000, nums[1]));
+    var ymax = Math.max(0, Math.min(1000, nums[2]));
+    var xmax = Math.max(0, Math.min(1000, nums[3]));
+    if (ymax - ymin < 20 || xmax - xmin < 20) return null;
+    return [Math.round(ymin), Math.round(xmin), Math.round(ymax), Math.round(xmax)];
+  }
+
+  function sanitizeConstructionShapes(shapes) {
+    if (!Array.isArray(shapes)) return [];
+    return shapes.filter(function (s) {
+      if (!s || typeof s !== 'object') return false;
+      var t = String(s.type || '').toLowerCase();
+      return t === 'ellipse' || t === 'circle' || t === 'rect' || t === 'line';
+    }).slice(0, 16);
+  }
+
   function normalizePlan(raw, numSteps) {
     if (!raw || !Array.isArray(raw.steps) || raw.steps.length === 0) {
       throw new Error('Le plan généré ne contient aucune étape exploitable.');
@@ -484,6 +539,9 @@
         else if (idx === arr.length - 1) phase = 'final';
         else phase = idx < arr.length - 2 ? 'structure' : 'details';
       }
+      var focusBoxes = Array.isArray(s.focusBoxes)
+        ? s.focusBoxes.map(sanitizeNormBox).filter(Boolean)
+        : [];
       return {
         stepNumber: idx + 1,
         phase: String(phase).toLowerCase(),
@@ -492,17 +550,25 @@
         newElements: Array.isArray(s.newElements) ? s.newElements.map(String) : [],
         tip: String(s.tip || '').trim(),
         visualPrompt: String(s.visualPrompt || s.instruction || '').trim(),
+        focusBoxes: focusBoxes,
         imageUrl: null,
         imageBase64: null,
         imageMimeType: null
       };
     });
 
+    var excludeBoxes = Array.isArray(raw.excludeBoxes)
+      ? raw.excludeBoxes.map(sanitizeNormBox).filter(Boolean)
+      : [];
+
     return {
       subject: String(raw.subject || 'Mon sujet').trim(),
       subjectCategory: String(raw.subjectCategory || 'Dessin').trim(),
       proportionTip: String(raw.proportionTip || 'Compare la taille de la tête ou de l’élément principal avec le reste du dessin.').trim(),
       assistantReply: String(raw.assistantReply || '').trim(),
+      subjectBox: sanitizeNormBox(raw.subjectBox),
+      excludeBoxes: excludeBoxes,
+      constructionShapes: sanitizeConstructionShapes(raw.constructionShapes),
       steps: steps
     };
   }
@@ -618,7 +684,8 @@
       highlightColor,
       opts.textPrompt || '',
       opts.chatHistory || [],
-      opts.currentSubject || ''
+      opts.currentSubject || '',
+      opts.subjectFocus || ''
     );
     var models = provider === 'gemini'
       ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
@@ -967,6 +1034,101 @@
     }).trim();
   }
 
+  function computeSvgAutoFitTransform(safeLayers) {
+    var combined = (safeLayers || []).filter(Boolean).join(' ');
+    if (!combined) return '';
+    var minX = Infinity;
+    var minY = Infinity;
+    var maxX = -Infinity;
+    var maxY = -Infinity;
+
+    function expand(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+
+    var tagRe = /<(circle|ellipse|rect|line|polygon|polyline|path)\b([^>]*)>/gi;
+    var m;
+    while ((m = tagRe.exec(combined)) !== null) {
+      var tag = m[1].toLowerCase();
+      var attrs = m[2] || '';
+      function attrNum(name) {
+        var am = attrs.match(new RegExp('\\b' + name + '\\s*=\\s*"([^"]*)"', 'i'));
+        return am ? parseFloat(am[1]) : NaN;
+      }
+      if (tag === 'circle') {
+        var cx = attrNum('cx'); var cy = attrNum('cy'); var r = attrNum('r');
+        if (isFinite(cx) && isFinite(cy) && isFinite(r)) {
+          expand(cx - r, cy - r); expand(cx + r, cy + r);
+        }
+      } else if (tag === 'ellipse') {
+        var ecx = attrNum('cx'); var ecy = attrNum('cy'); var rx = attrNum('rx'); var ry = attrNum('ry');
+        if (isFinite(ecx) && isFinite(ecy) && isFinite(rx) && isFinite(ry)) {
+          expand(ecx - rx, ecy - ry); expand(ecx + rx, ecy + ry);
+        }
+      } else if (tag === 'rect') {
+        var x = attrNum('x') || 0; var y = attrNum('y') || 0; var w = attrNum('width'); var h = attrNum('height');
+        if (isFinite(w) && isFinite(h)) {
+          expand(x, y); expand(x + w, y + h);
+        }
+      } else if (tag === 'line') {
+        expand(attrNum('x1'), attrNum('y1'));
+        expand(attrNum('x2'), attrNum('y2'));
+      } else if (tag === 'polygon' || tag === 'polyline') {
+        var ptsMatch = attrs.match(/\bpoints\s*=\s*"([^"]*)"/i);
+        if (ptsMatch) {
+          var nums = ptsMatch[1].match(/-?\d*\.?\d+/g) || [];
+          for (var i = 0; i + 1 < nums.length; i += 2) {
+            expand(parseFloat(nums[i]), parseFloat(nums[i + 1]));
+          }
+        }
+      } else if (tag === 'path') {
+        var dMatch = attrs.match(/\bd\s*=\s*"([^"]*)"/i);
+        if (dMatch) {
+          // Extraction prudente sur commandes absolues M, L, C, Q, S, T
+          var cmdRe = /([MLCQSTHVZmlcqsthvz])([^MLCQSTHVZmlcqsthvz]*)/g;
+          var cm;
+          var curX = 0;
+          var curY = 0;
+          while ((cm = cmdRe.exec(dMatch[1])) !== null) {
+            var cmd = cm[1];
+            var vals = (cm[2].match(/-?\d*\.?\d+/g) || []).map(Number);
+            if (cmd === 'M' || cmd === 'L' || cmd === 'T') {
+              for (var p = 0; p + 1 < vals.length; p += 2) {
+                curX = vals[p]; curY = vals[p + 1]; expand(curX, curY);
+              }
+            } else if (cmd === 'C' || cmd === 'Q' || cmd === 'S') {
+              for (var q = 0; q + 1 < vals.length; q += 2) {
+                curX = vals[q]; curY = vals[q + 1]; expand(curX, curY);
+              }
+            } else if (cmd === 'H' && vals.length) {
+              curX = vals[vals.length - 1]; expand(curX, curY);
+            } else if (cmd === 'V' && vals.length) {
+              curY = vals[vals.length - 1]; expand(curX, curY);
+            }
+          }
+        }
+      }
+    }
+
+    if (!isFinite(minX) || !isFinite(minY) || maxX <= minX || maxY <= minY) return '';
+    var bw = maxX - minX;
+    var bh = maxY - minY;
+    var margin = 55;
+    var target = 600 - margin * 2;
+    var needsFit = minX < 25 || minY < 25 || maxX > 575 || maxY > 575 || Math.max(bw, bh) < 280;
+    if (!needsFit) return '';
+    var scale = Math.min(target / bw, target / bh, 1.85);
+    var cx = (minX + maxX) / 2;
+    var cy = (minY + maxY) / 2;
+    var tx = (300 - cx * scale).toFixed(1);
+    var ty = (300 - cy * scale).toFixed(1);
+    return 'translate(' + tx + ' ' + ty + ') scale(' + scale.toFixed(3) + ')';
+  }
+
   function composeVectorStepSvg(layers, stepIndex, totalSteps, highlightColor) {
     var hl = getHighlightMeta(highlightColor);
     var safeLayers = (layers || []).map(function (layer) {
@@ -1023,10 +1185,15 @@
       }
     }
 
+    var fitTransform = computeSvgAutoFitTransform(safeLayers);
+    var inner = fitTransform
+      ? '<g transform="' + fitTransform + '">' + bodyParts.join('') + '</g>'
+      : bodyParts.join('');
+
     var svg =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">' +
       '<rect width="600" height="600" fill="#FFFFFF"/>' +
-      bodyParts.join('') +
+      inner +
       '</svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
@@ -1059,19 +1226,20 @@
       '',
       'RÈGLES TECHNIQUES STRICTES :',
       '1. Système de coordonnées UNIQUE pour tous les calques : viewBox="0 0 600 600".',
-      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires' + (hasRef ? ' visibles sur la photo.' : ' demandés.'),
+      '2. Centre le sujet en grand dans la zone x: 80..520, y: 70..530 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires' + (hasRef ? ' visibles sur la photo.' : ' demandés.'),
       '3. Utilise UNIQUEMENT ces balises géométriques : <path>, <circle>, <ellipse>, <rect>, <line>, <polyline>, <polygon>.',
       '4. N’utilise JAMAIS de balises text, image, style, script, defs, ni d’attributs de couleur (stroke/fill). L’application applique automatiquement les couleurs et épaisseurs de chaque calque !',
       '5. Pour un tout petit élément plein (pupille, bouton rond, nez/truffe noire), ajoute simplement data-solid="true" sur la balise.',
-      '6. Privilégie de belles courbes de Bézier (C, Q) fluides et lisibles.',
+      '6. Privilégie de belles courbes de Bézier (C, Q) fluides, continues et BIEN CONNECTÉES entre elles (jamais d’éléments flottants ou déconnectés !).',
       '7. Alignement pixel-parfait entre les calques :',
       '   - Calque 1 (construction) : UNIQUEMENT les formes géométriques de base (cercles, ovales, rectangles arrondis) et les axes de symétrie.',
-      '   - Calque 2 (silhouette) : le contour extérieur simplifié épousant exactement les formes du calque 1.',
-      '   - Calques 3 à ' + Math.max(2, plan.steps.length - 1) + ' : UNIQUEMENT les nouveaux traits demandés à cette étape (ne répète pas les traits des calques précédents !).',
+      '   - Calque 2 (silhouette) : OBLIGATOIREMENT le contour extérieur COMPLET ET FERMÉ de TOUT le sujet (tête + oreilles/cornes + corps + membres + queue/accessoires majeurs). Ne laisse JAMAIS la tête ou le corps uniquement dans le Calque 1 (car le Calque 1 est effacé à l’étape finale !).',
+      '   - Calques 3 à ' + Math.max(2, plan.steps.length - 1) + ' : UNIQUEMENT les nouveaux traits intérieurs demandés à cette étape, exactement ancrés sur le blueprint.',
       '   - Calque ' + plan.steps.length + ' (final) : finitions légères optionnelles (ou chaîne vide "" si tout est déjà tracé).',
       '',
-      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après) :',
+      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), en définissant d’abord un "blueprint" partagé pour garantir que toutes les parties se touchent proprement :',
       '{',
+      '  "blueprint": { "head": "cx,cy,r", "body": "cx,cy,rx,ry", "earsOrTop": "...", "limbsOrTail": "..." },',
       '  "layers": [',
       '    { "stepNumber": 1, "svgElements": "<circle cx=\\"300\\" cy=\\"180\\" r=\\"60\\"/>..." }',
       '  ]',

@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <header class="app-header">
@@ -87,10 +87,21 @@
               <p id="photo-preview-name" class="photo-name">photo.jpg</p>
               <p id="photo-preview-dims" class="photo-dims">—</p>
               <div class="photo-meta-actions">
+                <button id="crop-photo-btn" type="button" class="btn btn-sm btn-ink">Recadrer</button>
                 <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
                 <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
               </div>
             </div>
+          </div>
+
+          <div id="photo-focus-wrap" class="photo-focus-wrap">
+            <label for="photo-focus-input" class="panel-label">Quel sujet dessiner ? <span class="label-opt">(facultatif)</span></label>
+            <input
+              id="photo-focus-input"
+              type="text"
+              class="text-input"
+              placeholder="Ex. : uniquement Obélix, sans Astérix ni décor"
+            />
           </div>
         </div>
 
@@ -136,9 +147,10 @@
           <div>
             <span class="panel-label">Mode de dessin</span>
             <div id="render-mode-group" class="segmented" role="group" aria-label="Mode de dessin">
-              <button type="button" class="seg-btn is-active" data-mode="vector">Vectoriel IA (Gratuit)</button>
+              <button type="button" class="seg-btn is-active" data-mode="vector">Mode Gratuit</button>
               <button type="button" class="seg-btn" data-mode="image">Image HD (Payant)</button>
             </div>
+            <p id="render-mode-hint" class="mode-hint"></p>
           </div>
 
           <div>
@@ -503,11 +515,46 @@
     </div>
   </div>
 
+  <!-- ==================== Modale de recadrage photo ==================== -->
+  <div id="crop-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="crop-modal-title">
+    <div class="modal-dialog crop-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="crop-modal-title">Recadrer le sujet</h2>
+          <p class="modal-subtitle">Cadrez uniquement le personnage ou l’objet à dessiner (ex. Obélix seul).</p>
+        </div>
+        <button id="close-crop-btn" type="button" class="modal-close" aria-label="Fermer le recadrage">×</button>
+      </div>
+
+      <div class="crop-workspace">
+        <div id="crop-stage" class="crop-stage">
+          <img id="crop-img" alt="Image à recadrer" draggable="false" />
+          <div id="crop-box" class="crop-box" aria-label="Zone de recadrage">
+            <button type="button" class="crop-handle is-nw" data-handle="nw" aria-label="Coin haut gauche"></button>
+            <button type="button" class="crop-handle is-ne" data-handle="ne" aria-label="Coin haut droit"></button>
+            <button type="button" class="crop-handle is-sw" data-handle="sw" aria-label="Coin bas gauche"></button>
+            <button type="button" class="crop-handle is-se" data-handle="se" aria-label="Coin bas droit"></button>
+          </div>
+        </div>
+      </div>
+      <p class="crop-help">Déplacez le cadre ou tirez les coins pour isoler un seul personnage ou objet.</p>
+
+      <div class="modal-footer">
+        <button id="crop-reset-btn" type="button" class="btn btn-sm">Tout sélectionner</button>
+        <div class="modal-footer-right">
+          <button id="crop-cancel-btn" type="button" class="btn btn-sm btn-ghost">Annuler</button>
+          <button id="crop-apply-btn" type="button" class="btn btn-primary btn-sm">Appliquer le recadrage</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="demos.js?v=6"></script>
-  <script src="ai-providers.js?v=6"></script>
-  <script src="library.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="demos.js?v=7"></script>
+  <script src="ai-providers.js?v=7"></script>
+  <script src="photo-sketch.js?v=7"></script>
+  <script src="library.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

@@ -2436,6 +2436,106 @@ body.is-fs-open {
   }
 }
 
+/* ==================== Isolation du sujet & indice de mode ==================== */
+.photo-focus-wrap {
+  margin-top: 10px;
+}
+
+.label-opt {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.mode-hint {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: var(--graphite);
+}
+
+/* ==================== Modale de recadrage ==================== */
+.crop-dialog {
+  max-width: 680px;
+}
+
+.crop-workspace {
+  background: #171411;
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 220px;
+  max-height: 62vh;
+}
+
+.crop-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  max-height: calc(62vh - 24px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  line-height: 0;
+}
+
+.crop-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(62vh - 24px);
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.crop-box {
+  position: absolute;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 9999px rgba(17, 15, 13, 0.6);
+  cursor: move;
+  touch-action: none;
+  box-sizing: border-box;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+
+.crop-handle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.crop-handle::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.crop-handle.is-nw { top: -14px; left: -14px; cursor: nwse-resize; }
+.crop-handle.is-ne { top: -14px; right: -14px; cursor: nesw-resize; }
+.crop-handle.is-sw { bottom: -14px; left: -14px; cursor: nesw-resize; }
+.crop-handle.is-se { bottom: -14px; right: -14px; cursor: nwse-resize; }
+
+.crop-help {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  color: var(--graphite);
+  text-align: center;
+}
+
 /* ==================== Impression de la planche ==================== */
 @media print {
   @page {
@@ -2566,10 +2666,21 @@ body.is-fs-open {
               <p id="photo-preview-name" class="photo-name">photo.jpg</p>
               <p id="photo-preview-dims" class="photo-dims">—</p>
               <div class="photo-meta-actions">
+                <button id="crop-photo-btn" type="button" class="btn btn-sm btn-ink">Recadrer</button>
                 <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
                 <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
               </div>
             </div>
+          </div>
+
+          <div id="photo-focus-wrap" class="photo-focus-wrap">
+            <label for="photo-focus-input" class="panel-label">Quel sujet dessiner ? <span class="label-opt">(facultatif)</span></label>
+            <input
+              id="photo-focus-input"
+              type="text"
+              class="text-input"
+              placeholder="Ex. : uniquement Obélix, sans Astérix ni décor"
+            />
           </div>
         </div>
 
@@ -2615,9 +2726,10 @@ body.is-fs-open {
           <div>
             <span class="panel-label">Mode de dessin</span>
             <div id="render-mode-group" class="segmented" role="group" aria-label="Mode de dessin">
-              <button type="button" class="seg-btn is-active" data-mode="vector">Vectoriel IA (Gratuit)</button>
+              <button type="button" class="seg-btn is-active" data-mode="vector">Mode Gratuit</button>
               <button type="button" class="seg-btn" data-mode="image">Image HD (Payant)</button>
             </div>
+            <p id="render-mode-hint" class="mode-hint"></p>
           </div>
 
           <div>
@@ -2978,6 +3090,40 @@ body.is-fs-open {
       <div class="modal-footer">
         <span id="library-footer-count" class="library-footer-count">0 dessin</span>
         <button id="clear-library-btn" type="button" class="btn btn-sm btn-danger-outline" hidden>Tout effacer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modale de recadrage photo ==================== -->
+  <div id="crop-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="crop-modal-title">
+    <div class="modal-dialog crop-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="crop-modal-title">Recadrer le sujet</h2>
+          <p class="modal-subtitle">Cadrez uniquement le personnage ou l’objet à dessiner (ex. Obélix seul).</p>
+        </div>
+        <button id="close-crop-btn" type="button" class="modal-close" aria-label="Fermer le recadrage">×</button>
+      </div>
+
+      <div class="crop-workspace">
+        <div id="crop-stage" class="crop-stage">
+          <img id="crop-img" alt="Image à recadrer" draggable="false" />
+          <div id="crop-box" class="crop-box" aria-label="Zone de recadrage">
+            <button type="button" class="crop-handle is-nw" data-handle="nw" aria-label="Coin haut gauche"></button>
+            <button type="button" class="crop-handle is-ne" data-handle="ne" aria-label="Coin haut droit"></button>
+            <button type="button" class="crop-handle is-sw" data-handle="sw" aria-label="Coin bas gauche"></button>
+            <button type="button" class="crop-handle is-se" data-handle="se" aria-label="Coin bas droit"></button>
+          </div>
+        </div>
+      </div>
+      <p class="crop-help">Déplacez le cadre ou tirez les coins pour isoler un seul personnage ou objet.</p>
+
+      <div class="modal-footer">
+        <button id="crop-reset-btn" type="button" class="btn btn-sm">Tout sélectionner</button>
+        <div class="modal-footer-right">
+          <button id="crop-cancel-btn" type="button" class="btn btn-sm btn-ghost">Annuler</button>
+          <button id="crop-apply-btn" type="button" class="btn btn-primary btn-sm">Appliquer le recadrage</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3450,6 +3596,608 @@ body.is-fs-open {
       ]
     }
   };
+
+  /* ==================== Modèles d'atelier pour le Chat IA ==================== */
+  function buildCuratedTutorial(def, highlightColor) {
+    var hlHex = highlightColor === 'blue' ? '#2563EB' : '#DC2626';
+    var hlColor = highlightColor === 'blue' ? 'blue' : 'red';
+    return {
+      id: 'curated_' + def.id + '_' + Date.now(),
+      isDemo: false,
+      fromChat: true,
+      isCurated: true,
+      renderMode: 'vector',
+      subject: def.subject,
+      subjectCategory: def.subjectCategory,
+      proportionTip: def.proportionTip,
+      referenceImage: svgToDataUrl(def.reference),
+      highlightColor: hlColor,
+      assistantReply: def.assistantReply,
+      steps: [
+        {
+          stepNumber: 1,
+          phase: 'construction',
+          title: def.titles[0],
+          instruction: def.instructions[0],
+          newElements: def.elements[0],
+          tip: def.tips[0],
+          imageUrl: svgToDataUrl(def.construction('#2563EB', '0.95'))
+        },
+        {
+          stepNumber: 2,
+          phase: 'silhouette',
+          title: def.titles[1],
+          instruction: def.instructions[1],
+          newElements: def.elements[1],
+          tip: def.tips[1],
+          imageUrl: svgToDataUrl(def.construction('#CBD5E1', '0.72') + def.silhouette(hlHex, '4.2'))
+        },
+        {
+          stepNumber: 3,
+          phase: 'structure',
+          title: def.titles[2],
+          instruction: def.instructions[2],
+          newElements: def.elements[2],
+          tip: def.tips[2],
+          imageUrl: svgToDataUrl(
+            def.construction('#E5E7EB', '0.45') +
+              def.silhouette('#4B5563', '3.5') +
+              def.structure(hlHex, '4.2')
+          )
+        },
+        {
+          stepNumber: 4,
+          phase: 'details',
+          title: def.titles[3],
+          instruction: def.instructions[3],
+          newElements: def.elements[3],
+          tip: def.tips[3],
+          imageUrl: svgToDataUrl(
+            def.silhouette('#374151', '3.4') +
+              def.structure('#374151', '3.4') +
+              def.details(hlHex, '3.8')
+          )
+        },
+        {
+          stepNumber: 5,
+          phase: 'final',
+          title: def.titles[4],
+          instruction: def.instructions[4],
+          newElements: def.elements[4],
+          tip: def.tips[4],
+          imageUrl: svgToDataUrl(
+            def.silhouette('#111827', '4') +
+              def.structure('#111827', '3.8') +
+              def.details('#111827', '3.3')
+          )
+        }
+      ]
+    };
+  }
+
+  /* ---- 1. Renard endormi (roulé en boule) ---- */
+  var FOX_CONSTRUCTION = function (stroke, opacity) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="2.8" stroke-linecap="round" opacity="' + opacity + '">' +
+      '<ellipse cx="322" cy="346" rx="164" ry="118" stroke-dasharray="9 7"/>' +
+      '<ellipse cx="222" cy="316" rx="82" ry="70" transform="rotate(-12 222 316)" stroke-dasharray="9 7"/>' +
+      '<polygon points="154,266 138,166 210,236" stroke-dasharray="8 6"/>' +
+      '<polygon points="224,242 260,152 288,248" stroke-dasharray="8 6"/>' +
+      '<path d="M 484 342 C 510 434, 412 496, 266 472 C 216 464, 186 432, 198 398" stroke-dasharray="8 6"/>' +
+      '<line x1="202" y1="262" x2="238" y2="378" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '<line x1="150" y1="322" x2="294" y2="312" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '</g>';
+  };
+  var FOX_SILHOUETTE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Oreilles pointues + crâne + joue gauche
+      '<path d="M 152 268 C 142 222, 134 184, 144 166 C 158 172, 190 202, 212 238"/>' +
+      '<path d="M 212 238 Q 224 234 236 236"/>' +
+      '<path d="M 232 236 C 244 196, 256 164, 266 154 C 280 166, 294 210, 296 254"/>' +
+      // Dos arrondi qui descend vers la croupe
+      '<path d="M 296 254 C 386 226, 480 264, 488 344 C 492 384, 478 418, 454 440"/>' +
+      // Grande queue touffue qui s'enroule devant jusqu'au museau
+      '<path d="M 454 440 C 422 476, 356 492, 266 476 C 204 466, 166 436, 168 408 C 170 384, 196 368, 224 374"/>' +
+      // Joue droite duveteuse -> museau pointu -> front gauche
+      '<path d="M 152 268 C 136 292, 128 320, 146 334 C 138 342, 142 356, 158 358 C 174 378, 206 392, 238 386 C 268 382, 290 364, 302 346"/>' +
+      '</g>';
+  };
+  var FOX_STRUCTURE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Intérieur des oreilles
+      '<path d="M 158 248 C 152 216, 148 194, 152 184 C 166 192, 184 212, 198 236"/>' +
+      '<path d="M 248 236 C 254 206, 260 182, 266 174 C 274 186, 282 214, 284 242"/>' +
+      // Dessus de la queue touffue posée devant le corps
+      '<path d="M 454 440 C 446 408, 412 384, 358 382 C 304 380, 260 388, 224 374"/>' +
+      // Pointe blanche de la queue (séparation en zig-zag doux)
+      '<path d="M 248 380 L 236 404 L 254 416 L 234 438 L 248 470"/>' +
+      // Courbe des joues blanches du renard
+      '<path d="M 156 322 Q 190 330 208 356 Q 222 332 252 324 Q 272 320 296 332"/>' +
+      // Séparation douce entre la tête et la patte/ventre repliés
+      '<path d="M 302 346 C 324 326, 356 318, 386 330"/>' +
+      '<path d="M 262 372 Q 282 362 308 370"/>' +
+      '</g>';
+  };
+  var FOX_DETAILS = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Yeux fermés paisibles (arcs doux)
+      '<path d="M 176 306 Q 190 318 206 306"/>' +
+      '<path d="M 232 300 Q 248 312 264 298"/>' +
+      // Petits cils calmes
+      '<path d="M 176 306 L 171 312 M 264 298 L 270 303"/>' +
+      // Truffe noire pleine et arrondie près de la queue
+      '<ellipse cx="220" cy="348" rx="13" ry="9" fill="' + stroke + '"/>' +
+      // Petit sourire paisible
+      '<path d="M 220 357 Q 212 366 202 362 M 220 357 Q 228 366 238 361"/>' +
+      // Touffes de poils (dos, hanche, queue)
+      '<path d="M 340 248 Q 352 246 362 252 M 384 260 Q 396 262 406 270"/>' +
+      '<path d="M 412 322 Q 428 326 436 338 M 426 352 Q 438 358 442 370"/>' +
+      '<path d="M 304 422 Q 332 426 358 418 M 322 446 Q 352 448 380 438"/>' +
+      // Petits griffes/coussinets de la patte rentrée
+      '<path d="M 278 368 L 276 376 M 292 368 L 290 377"/>' +
+      // Petits "z" de sommeil dessinés à main levée
+      '<path d="M 118 232 L 136 232 L 118 250 L 136 250"/>' +
+      '<path d="M 94 196 L 118 196 L 94 220 L 118 220"/>' +
+      '</g>';
+  };
+  var FOX_REFERENCE =
+    '<g stroke="#1F1C18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    // Corps & queue
+    '<path d="M 296 254 C 386 226, 480 264, 488 344 C 492 384, 478 418, 454 440 C 422 476, 356 492, 266 476 C 204 466, 166 436, 168 408 C 170 384, 196 368, 224 374 C 260 388, 304 380, 358 382 C 412 384, 446 408, 454 440 Z" fill="#D96B27"/>' +
+    // Corps roulé (dos)
+    '<path d="M 296 254 C 386 226, 480 264, 488 344 C 488 384, 476 418, 454 440 C 446 408, 412 384, 358 382 C 304 380, 260 388, 224 374 L 224 300 Z" fill="#E67E35"/>' +
+    // Pointe blanche queue
+    '<path d="M 248 380 L 236 404 L 254 416 L 234 438 L 248 470 C 198 462, 166 434, 168 408 C 170 384, 196 368, 224 374 Z" fill="#FFF7ED"/>' +
+    // Tête et oreilles
+    '<path d="M 152 268 C 142 222, 134 184, 144 166 C 158 172, 190 202, 212 238 Q 224 234 236 236 L 232 236 C 244 196, 256 164, 266 154 C 280 166, 294 210, 296 254 C 312 288, 314 328, 302 346 C 290 364, 268 382, 238 386 C 206 392, 174 378, 158 358 C 142 356, 138 342, 146 334 C 128 320, 136 292, 152 268 Z" fill="#E67E35"/>' +
+    // Joues blanches
+    '<path d="M 156 322 Q 190 330 208 356 Q 222 332 252 324 Q 272 320 296 332 C 292 362, 268 382, 238 386 C 206 392, 174 378, 158 358 C 142 356, 138 342, 146 334 Z" fill="#FFF7ED"/>' +
+    // Intérieur oreilles
+    '<path d="M 158 248 C 152 216, 148 194, 152 184 C 166 192, 184 212, 198 236 Z" fill="#3F2E26"/>' +
+    '<path d="M 248 236 C 254 206, 260 182, 266 174 C 274 186, 282 214, 284 242 Z" fill="#3F2E26"/>' +
+    '</g>' +
+    FOX_DETAILS('#1F1C18', '3.5');
+
+  /* ---- 2. Dragon mignon (assis) ---- */
+  var DRA_CONSTRUCTION = function (stroke, opacity) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="2.8" stroke-linecap="round" opacity="' + opacity + '">' +
+      '<ellipse cx="268" cy="212" rx="84" ry="70" stroke-dasharray="9 7"/>' +
+      '<ellipse cx="288" cy="368" rx="92" ry="96" stroke-dasharray="9 7"/>' +
+      '<circle cx="192" cy="232" r="32" stroke-dasharray="8 6"/>' +
+      '<polygon points="348,300 462,216 446,356" stroke-dasharray="8 6"/>' +
+      '<path d="M 374 426 C 452 442, 496 392, 490 342" stroke-dasharray="8 6"/>' +
+      '<ellipse cx="234" cy="468" rx="34" ry="20" stroke-dasharray="7 6"/>' +
+      '<ellipse cx="332" cy="472" rx="34" ry="20" stroke-dasharray="7 6"/>' +
+      '<line x1="264" y1="138" x2="264" y2="288" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '<line x1="184" y1="208" x2="352" y2="208" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '</g>';
+  };
+  var DRA_SILHOUETTE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Tête + museau + cornes
+      '<path d="M 224 156 C 216 122, 224 102, 238 106 C 240 120, 246 138, 250 146"/>' +
+      '<path d="M 284 146 C 292 118, 306 98, 322 104 C 318 122, 314 142, 312 156"/>' +
+      '<path d="M 224 156 Q 268 134 312 156 C 350 176, 356 226, 332 262 C 322 276, 308 282, 294 282"/>' +
+      '<path d="M 224 156 C 192 170, 174 198, 166 218 C 154 228, 156 256, 178 264 C 204 274, 226 276, 246 280"/>' +
+      // Dos, corps assis et pattes
+      '<path d="M 246 280 C 212 310, 198 368, 212 426"/>' +
+      '<path d="M 212 426 C 198 446, 198 476, 226 482 L 266 482 C 280 482, 284 468, 276 456"/>' +
+      '<path d="M 276 456 Q 292 462 308 456"/>' +
+      '<path d="M 308 456 C 300 470, 306 486, 324 486 L 362 486 C 384 486, 386 454, 368 434"/>' +
+      // Queue courbée avec pique en cœur
+      '<path d="M 368 434 C 424 436, 476 408, 488 358"/>' +
+      '<path d="M 378 398 C 414 398, 452 380, 466 346"/>' +
+      '<path d="M 488 358 L 516 336 L 484 316 L 474 294 L 462 326 L 442 336 L 466 346"/>' +
+      // Aile droite
+      '<path d="M 332 292 C 378 242, 434 214, 468 214 C 452 240, 444 264, 458 288 C 436 286, 420 296, 416 316 C 398 310, 382 322, 376 340 C 368 358, 376 382, 378 398"/>' +
+      '</g>';
+  };
+  var DRA_STRUCTURE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Membrane d'aile (rayons)
+      '<path d="M 340 310 Q 394 282 458 288"/>' +
+      '<path d="M 348 326 Q 388 308 416 316"/>' +
+      // Petite aile gauche entrevue
+      '<path d="M 218 292 C 194 272, 168 268, 152 280 C 166 294, 174 312, 172 328 Q 190 324 202 332"/>' +
+      // Plastron / ventre rond avec rayures horizontales
+      '<path d="M 250 286 C 228 334, 232 406, 266 446 C 304 452, 336 426, 338 366 C 340 326, 326 298, 298 284"/>' +
+      '<path d="M 244 318 Q 284 328 322 316 M 238 350 Q 282 362 332 348 M 242 384 Q 282 396 330 382 M 252 418 Q 284 426 320 416"/>' +
+      // Petit bras avant gauche
+      '<path d="M 232 324 C 216 348, 224 378, 248 380"/>' +
+      '</g>';
+  };
+  var DRA_DETAILS = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Grands yeux ronds joyeux
+      '<ellipse cx="242" cy="202" rx="16" ry="20"/>' +
+      '<ellipse cx="300" cy="204" rx="15" ry="19"/>' +
+      '<circle cx="246" cy="204" r="8" fill="' + stroke + '"/>' +
+      '<circle cx="303" cy="206" r="7.5" fill="' + stroke + '"/>' +
+      '<circle cx="242" cy="197" r="3.5" fill="#FFFFFF" stroke="none"/>' +
+      '<circle cx="299" cy="199" r="3" fill="#FFFFFF" stroke="none"/>' +
+      // Sourcils et narines
+      '<path d="M 226 174 Q 242 164 256 172 M 288 174 Q 302 166 316 176"/>' +
+      '<circle cx="178" cy="228" r="3" fill="' + stroke + '"/>' +
+      '<circle cx="192" cy="230" r="3" fill="' + stroke + '"/>' +
+      // Grand sourire
+      '<path d="M 176 250 Q 214 268 256 248"/>' +
+      // Petites écailles dorsales / griffes
+      '<path d="M 332 246 L 348 242 L 338 260"/>' +
+      '<path d="M 218 470 L 218 481 M 234 470 L 234 481 M 250 470 L 250 481"/>' +
+      '<path d="M 326 474 L 326 485 M 342 474 L 342 485 M 358 474 L 358 485"/>' +
+      '<path d="M 242 368 L 248 378 M 234 372 L 240 380"/>' +
+      '</g>';
+  };
+  var DRA_REFERENCE =
+    '<g stroke="#1F1C18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    // Ailes
+    '<path d="M 332 292 C 378 242, 434 214, 468 214 C 452 240, 444 264, 458 288 C 436 286, 420 296, 416 316 C 398 310, 382 322, 376 340 L 332 320 Z" fill="#86EFAC"/>' +
+    '<path d="M 218 292 C 194 272, 168 268, 152 280 C 166 294, 174 312, 172 328 Q 190 324 202 332 Z" fill="#86EFAC"/>' +
+    // Corps & queue
+    '<path d="M 246 280 C 212 310, 198 368, 212 426 C 198 446, 198 476, 226 482 L 266 482 C 280 482, 284 468, 276 456 Q 292 462 308 456 C 300 470, 306 486, 324 486 L 362 486 C 384 486, 386 454, 368 434 C 424 436, 476 408, 488 358 L 516 336 L 484 316 L 474 294 L 462 326 L 442 336 L 466 346 C 452 380, 414 398, 378 398 C 376 358, 362 312, 326 280 Z" fill="#4ADE80"/>' +
+    // Ventre crème
+    '<path d="M 250 286 C 228 334, 232 406, 266 446 C 304 452, 336 426, 338 366 C 340 326, 326 298, 298 284 Z" fill="#FEF3C7"/>' +
+    // Cornes
+    '<path d="M 224 156 C 216 122, 224 102, 238 106 C 240 120, 246 138, 250 146 Z" fill="#FBBF24"/>' +
+    '<path d="M 284 146 C 292 118, 306 98, 322 104 C 318 122, 314 142, 312 156 Z" fill="#FBBF24"/>' +
+    // Tête
+    '<path d="M 224 156 Q 268 134 312 156 C 350 176, 356 226, 332 262 C 322 276, 308 282, 294 282 L 246 280 C 226 276, 204 274, 178 264 C 156 256, 154 228, 166 218 C 174 198, 192 170, 224 156 Z" fill="#4ADE80"/>' +
+    '</g>' +
+    DRA_STRUCTURE('#1F1C18', '3') +
+    DRA_DETAILS('#1F1C18', '3.5');
+
+  /* ---- 3. Fusée spatiale (ligne claire) ---- */
+  var RKT_CONSTRUCTION = function (stroke, opacity) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="2.8" stroke-linecap="round" opacity="' + opacity + '">' +
+      '<line x1="300" y1="54" x2="300" y2="548" stroke-width="2" stroke-dasharray="6 6"/>' +
+      '<ellipse cx="300" cy="272" rx="76" ry="184" stroke-dasharray="9 7"/>' +
+      '<polygon points="300,72 246,184 354,184" stroke-dasharray="8 6"/>' +
+      '<circle cx="300" cy="252" r="34" stroke-dasharray="7 6"/>' +
+      '<polygon points="228,360 154,484 236,448" stroke-dasharray="8 6"/>' +
+      '<polygon points="372,360 446,484 364,448" stroke-dasharray="8 6"/>' +
+      '</g>';
+  };
+  var RKT_SILHOUETTE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Fuselage ogive
+      '<path d="M 300 72 C 254 134, 224 220, 224 316 C 224 378, 240 426, 258 456 L 342 456 C 360 426, 376 378, 376 316 C 376 220, 346 134, 300 72 Z"/>' +
+      // Ailerons gauche / droite
+      '<path d="M 228 348 C 186 382, 160 432, 154 484 Q 196 462 238 456"/>' +
+      '<path d="M 372 348 C 414 382, 440 432, 446 484 Q 404 462 362 456"/>' +
+      // Tuyère
+      '<path d="M 272 456 L 264 480 L 336 480 L 328 456"/>' +
+      '</g>';
+  };
+  var RKT_STRUCTURE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Aileron central
+      '<path d="M 300 356 L 288 490 L 312 490 L 300 356"/>' +
+      // Bandes horizontales
+      '<path d="M 244 176 Q 300 192 356 176"/>' +
+      '<path d="M 226 322 Q 300 342 374 322"/>' +
+      '<path d="M 238 394 Q 300 412 362 394"/>' +
+      // Hublot rond
+      '<circle cx="300" cy="252" r="34"/>' +
+      '<circle cx="300" cy="252" r="24"/>' +
+      // Flamme de décollage
+      '<path d="M 274 488 C 266 516, 282 538, 300 554 C 318 538, 334 516, 326 488"/>' +
+      '</g>';
+  };
+  var RKT_DETAILS = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Antenne / pointe au sommet
+      '<line x1="300" y1="72" x2="300" y2="48"/>' +
+      '<circle cx="300" cy="44" r="5" fill="' + stroke + '"/>' +
+      // Reflet du hublot
+      '<path d="M 288 242 A 16 16 0 0 1 308 238"/>' +
+      // Rivets du hublot et des bandes
+      '<circle cx="300" cy="222" r="2" fill="' + stroke + '"/><circle cx="300" cy="282" r="2" fill="' + stroke + '"/>' +
+      '<circle cx="270" cy="252" r="2" fill="' + stroke + '"/><circle cx="330" cy="252" r="2" fill="' + stroke + '"/>' +
+      // Damier / lignes verticales sur la bande inférieure
+      '<line x1="264" y1="331" x2="264" y2="401"/>' +
+      '<line x1="300" y1="333" x2="300" y2="356"/>' +
+      '<line x1="336" y1="331" x2="336" y2="401"/>' +
+      // Flamme intérieure + petites étoiles
+      '<path d="M 288 492 C 284 510, 294 522, 300 532 C 306 522, 316 510, 312 492"/>' +
+      '<path d="M 122 146 L 122 166 M 112 156 L 132 156"/>' +
+      '<path d="M 468 184 L 468 202 M 459 193 L 477 193"/>' +
+      '<circle cx="146" cy="272" r="4" fill="' + stroke + '"/><circle cx="448" cy="112" r="4" fill="' + stroke + '"/>' +
+      '</g>';
+  };
+  var RKT_REFERENCE =
+    '<g stroke="#1F1C18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M 274 488 C 266 516, 282 538, 300 554 C 318 538, 334 516, 326 488 Z" fill="#F97316"/>' +
+    '<path d="M 288 492 C 284 510, 294 522, 300 532 C 306 522, 316 510, 312 492 Z" fill="#FACC15"/>' +
+    '<path d="M 228 348 C 186 382, 160 432, 154 484 Q 196 462 238 456 Z" fill="#DC2626"/>' +
+    '<path d="M 372 348 C 414 382, 440 432, 446 484 Q 404 462 362 456 Z" fill="#DC2626"/>' +
+    '<path d="M 300 72 C 254 134, 224 220, 224 316 C 224 378, 240 426, 258 456 L 342 456 C 360 426, 376 378, 376 316 C 376 220, 346 134, 300 72 Z" fill="#FFFFFF"/>' +
+    '<path d="M 300 72 C 276 106, 256 140, 244 176 Q 300 192 356 176 C 344 140, 324 106, 300 72 Z" fill="#DC2626"/>' +
+    '<path d="M 226 322 Q 300 342 374 322 L 362 394 Q 300 412 238 394 Z" fill="#DC2626"/>' +
+    '<path d="M 264 331 L 300 333 L 300 404 L 264 401 Z" fill="#FFFFFF"/>' +
+    '<circle cx="300" cy="252" r="34" fill="#9CA3AF"/>' +
+    '<circle cx="300" cy="252" r="24" fill="#93C5FD"/>' +
+    '<path d="M 300 356 L 288 490 L 312 490 Z" fill="#DC2626"/>' +
+    '<path d="M 272 456 L 264 480 L 336 480 L 328 456 Z" fill="#4B5563"/>' +
+    '</g>' +
+    RKT_DETAILS('#1F1C18', '3.5');
+
+  /* ---- 4. Château fort ---- */
+  var CST_CONSTRUCTION = function (stroke, opacity) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="2.8" stroke-linecap="round" opacity="' + opacity + '">' +
+      '<rect x="92" y="254" width="98" height="236" stroke-dasharray="9 7"/>' +
+      '<rect x="410" y="254" width="98" height="236" stroke-dasharray="9 7"/>' +
+      '<rect x="190" y="316" width="220" height="174" stroke-dasharray="9 7"/>' +
+      '<rect x="242" y="198" width="116" height="118" stroke-dasharray="9 7"/>' +
+      '<polygon points="232,198 300,104 368,198" stroke-dasharray="8 6"/>' +
+      '<line x1="300" y1="68" x2="300" y2="510" stroke-width="2" stroke-dasharray="5 6"/>' +
+      '</g>';
+  };
+  var CST_SILHOUETTE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Sol
+      '<path d="M 56 490 L 544 490"/>' +
+      // Tour gauche + créneaux
+      '<path d="M 92 490 L 92 254 L 84 254 L 84 226 L 106 226 L 106 244 L 122 244 L 122 226 L 144 226 L 144 244 L 160 244 L 160 226 L 182 226 L 182 244 L 198 244 L 198 254 L 190 254 L 190 490"/>' +
+      // Tour droite + créneaux
+      '<path d="M 410 490 L 410 254 L 402 254 L 402 226 L 424 226 L 424 244 L 440 244 L 440 226 L 462 226 L 462 244 L 478 244 L 478 226 L 500 226 L 500 244 L 516 244 L 516 254 L 508 254 L 508 490"/>' +
+      // Rempart central + créneaux
+      '<path d="M 190 316 L 210 316 L 210 300 L 228 300 L 228 316 L 242 316"/>' +
+      '<path d="M 358 316 L 372 316 L 372 300 L 390 300 L 390 316 L 410 316"/>' +
+      // Donjon central + toit pointu
+      '<path d="M 242 316 L 242 204 L 228 204 L 300 104 L 372 204 L 358 204 L 358 316"/>' +
+      '</g>';
+  };
+  var CST_STRUCTURE = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Grande porte en ogive + herse
+      '<path d="M 252 490 L 252 414 C 252 374, 348 374, 348 414 L 348 490"/>' +
+      '<path d="M 262 490 L 262 418 C 262 386, 338 386, 338 418 L 338 490"/>' +
+      // Drapeaux
+      '<path d="M 300 104 L 300 62 L 344 74 L 300 86"/>' +
+      '<path d="M 141 226 L 141 188 L 176 198 L 141 208"/>' +
+      '<path d="M 459 226 L 459 188 L 494 198 L 459 208"/>' +
+      // Fenêtres des tours et du donjon
+      '<path d="M 126 322 L 126 296 A 15 15 0 0 1 156 296 L 156 322 Z"/>' +
+      '<path d="M 444 322 L 444 296 A 15 15 0 0 1 474 296 L 474 322 Z"/>' +
+      '<path d="M 284 268 L 284 240 A 16 16 0 0 1 316 240 L 316 268 Z"/>' +
+      // Lignes d'assise sous les créneaux
+      '<line x1="92" y1="268" x2="190" y2="268"/>' +
+      '<line x1="410" y1="268" x2="508" y2="268"/>' +
+      '<line x1="190" y1="334" x2="410" y2="334"/>' +
+      '</g>';
+  };
+  var CST_DETAILS = function (stroke, w) {
+    return '<g fill="none" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' +
+      // Grille de la herse
+      '<line x1="280" y1="398" x2="280" y2="490"/><line x1="300" y1="394" x2="300" y2="490"/><line x1="320" y1="398" x2="320" y2="490"/>' +
+      '<line x1="262" y1="426" x2="338" y2="426"/><line x1="262" y1="458" x2="338" y2="458"/>' +
+      // Meurtrières basses
+      '<path d="M 141 384 L 141 424 M 459 384 L 459 424"/>' +
+      // Pierres de taille discrètes
+      '<path d="M 106 346 L 136 346 M 106 360 L 122 360 M 152 446 L 178 446"/>' +
+      '<path d="M 468 346 L 496 346 M 424 446 L 452 446"/>' +
+      '<path d="M 206 374 L 236 374 M 368 386 L 394 386 M 204 446 L 230 446 M 372 446 L 398 446"/>' +
+      // Touffes d'herbe au pied des murs
+      '<path d="M 74 490 L 70 478 M 74 490 L 78 476 M 526 490 L 520 478 M 526 490 L 534 478"/>' +
+      '</g>';
+  };
+  var CST_REFERENCE =
+    '<g stroke="#1F1C18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="190" y="316" width="220" height="174" fill="#E5E7EB"/>' +
+    '<rect x="242" y="204" width="116" height="112" fill="#D6D3D1"/>' +
+    '<path d="M 228 204 L 300 104 L 372 204 Z" fill="#C24D2C"/>' +
+    '<path d="M 92 490 L 92 254 L 84 254 L 84 226 L 106 226 L 106 244 L 122 244 L 122 226 L 144 226 L 144 244 L 160 244 L 160 226 L 182 226 L 182 244 L 198 244 L 198 254 L 190 254 L 190 490 Z" fill="#E7E5E4"/>' +
+    '<path d="M 410 490 L 410 254 L 402 254 L 402 226 L 424 226 L 424 244 L 440 244 L 440 226 L 462 226 L 462 244 L 478 244 L 478 226 L 500 226 L 500 244 L 516 244 L 516 254 L 508 254 L 508 490 Z" fill="#E7E5E4"/>' +
+    '<path d="M 252 490 L 252 414 C 252 374, 348 374, 348 414 L 348 490 Z" fill="#78350F"/>' +
+    '<path d="M 300 62 L 344 74 L 300 86 Z" fill="#DC2626"/>' +
+    '<path d="M 141 188 L 176 198 L 141 208 Z" fill="#2563EB"/>' +
+    '<path d="M 459 188 L 494 198 L 459 208 Z" fill="#2563EB"/>' +
+    '<path d="M 126 322 L 126 296 A 15 15 0 0 1 156 296 L 156 322 Z" fill="#374151"/>' +
+    '<path d="M 444 322 L 444 296 A 15 15 0 0 1 474 296 L 474 322 Z" fill="#374151"/>' +
+    '<path d="M 284 268 L 284 240 A 16 16 0 0 1 316 240 L 316 268 Z" fill="#374151"/>' +
+    '<path d="M 56 490 L 544 490" fill="none"/>' +
+    '</g>' +
+    CST_DETAILS('#1F1C18', '3');
+
+  var CURATED_DEFS = {
+    renard: {
+      id: 'renard',
+      shortTitle: 'Renard endormi',
+      subject: 'Renard endormi',
+      subjectCategory: 'Animal',
+      proportionTip: 'Le renard tient dans un grand ovale horizontal : sa tête ronde est posée à gauche et la grosse queue touffue revient se lover juste devant son museau.',
+      assistantReply: 'Voici un modèle d’atelier pour dessiner un renard endormi tout en douceur ! Clique sur « Plein écran » pour recopier facilement.',
+      keywords: /\brenard(s|eau)?\b/i,
+      construction: FOX_CONSTRUCTION,
+      silhouette: FOX_SILHOUETTE,
+      structure: FOX_STRUCTURE,
+      details: FOX_DETAILS,
+      reference: FOX_REFERENCE,
+      titles: ['Ovale du corps et tête', 'Silhouette et grande queue', 'Masque facial et pointe', 'Yeux fermés et fourrure', 'Encrage final propre'],
+      instructions: [
+        'Trace légèrement un grand ovale horizontal pour le corps roulé en boule, un cercle incliné à gauche pour la tête, deux triangles pour les oreilles et l’arc de la queue.',
+        'En suivant les guides, dessine le contour continu des oreilles pointues, du dos arrondi, de la grosse queue touffue qui revient devant le museau et de la joue duveteuse.',
+        'Ajoute l’intérieur des oreilles, le dessus de la queue, le zig-zag doux de la pointe blanche et les courbes qui séparent le masque roux des joues blanches.',
+        'Place les deux yeux fermés en arcs calmes, la petite truffe ovale noire près de la queue, le sourire discret et quelques touffes de fourrure.',
+        'Repasse l’ensemble au feutre noir propre en courbes fluides, puis gomme les guides bleus. Ton renard endormi est prêt !'
+      ],
+      elements: [
+        ['Ovale du corps', 'Cercle de la tête', 'Triangles des oreilles', 'Arc de la queue'],
+        ['Oreilles pointues', 'Dos arrondi', 'Queue enroulée', 'Joue gauche'],
+        ['Intérieur des oreilles', 'Pointe de la queue', 'Masque facial', 'Patte rentrée'],
+        ['Yeux fermés', 'Truffe noire', 'Touffes de poils', 'Petits Z de sommeil'],
+        ['Trait noir définitif', 'Nettoyage des guides']
+      ],
+      tips: [
+        'Garde la courbe du dos très souple : elle donne toute l’impression de confort.',
+        'La queue doit être presque aussi épaisse que la tête pour un effet tout doux.',
+        'La ligne en zig-zag marque la fameuse pointe blanche du renard.',
+        'Un léger décalage entre les deux yeux fermés rend la pose plus naturelle.',
+        'Laisse le ventre, les joues et le bout de la queue en blanc lors du coloriage !'
+      ]
+    },
+    dragon: {
+      id: 'dragon',
+      shortTitle: 'Dragon mignon',
+      subject: 'Dragon mignon',
+      subjectCategory: 'Créature fantastique',
+      proportionTip: 'Pour un bébé dragon attachant, la tête est presque aussi large que le ventre rond, et les cornes restent courtes et arrondies.',
+      assistantReply: 'C’est parti ! Voici un modèle d’atelier étape par étape pour dessiner un dragon mignon.',
+      keywords: /\bdragon(s|net)?\b/i,
+      construction: DRA_CONSTRUCTION,
+      silhouette: DRA_SILHOUETTE,
+      structure: DRA_STRUCTURE,
+      details: DRA_DETAILS,
+      reference: DRA_REFERENCE,
+      titles: ['Formes de base et pose', 'Silhouette, ailes et queue', 'Ventre strié et membranes', 'Yeux joyeux et griffes', 'Encrage final propre'],
+      instructions: [
+        'Trace deux ovales pour la tête et le corps assis, un petit rond devant pour le museau, deux ovales pour les pieds, un triangle pour l’aile et la courbe de la queue.',
+        'Relie les formes en traçant le museau, les deux petites cornes courbes, les pattes assises, l’aile déployée à droite et la queue terminée en pointe de cœur.',
+        'Ajoute les nervures de l’aile, la petite aile gauche entrevue, le ventre rond avec ses stries horizontales et le petit bras avant replié.',
+        'Dessine les grands yeux ronds avec leurs reflets blancs, les sourcils, les petites narines, le large sourire, l’écaille sur le dos et les petites griffes.',
+        'Repasse au feutre noir net et gomme les guides de construction. Tu peux ensuite le colorier en vert, turquoise ou rouge !'
+      ],
+      elements: [
+        ['Ovale de la tête', 'Museau rond', 'Corps assis', 'Triangle de l’aile'],
+        ['Cornes courbes', 'Contour global', 'Aile droite', 'Queue en flèche'],
+        ['Nervures d’aile', 'Aile gauche', 'Ventre rayé', 'Bras avant'],
+        ['Grands yeux', 'Reflets blancs', 'Sourire et narines', 'Petites griffes'],
+        ['Trait noir définitif', 'Nettoyage des guides']
+      ],
+      tips: [
+        'Incline légèrement la tête vers le museau pour une attitude curieuse et sympathique.',
+        'Les creux entre les pointes de l’aile doivent être bien arrondis comme des arcs.',
+        'Courbe les rayures du ventre pour montrer le volume tout rond du dragon.',
+        'Laisse un petit rond blanc dans chaque pupille pour illuminer le regard.',
+        'Repasse d’abord les yeux et le visage pour ne pas effacer tes repères.'
+      ]
+    },
+    fusee: {
+      id: 'fusee',
+      shortTitle: 'Fusée spatiale',
+      subject: 'Fusée spatiale',
+      subjectCategory: 'Objet / Véhicule',
+      proportionTip: 'Trace impérativement l’axe vertical central en premier : il garantit que le nez de la fusée, le hublot et les deux ailerons latéraux sont parfaitement symétriques.',
+      assistantReply: 'Décollage immédiat ! Voici un modèle d’atelier façon BD franco-belge pour dessiner une fusée spatiale.',
+      keywords: /\bfus[eé]e(s)?\b/i,
+      construction: RKT_CONSTRUCTION,
+      silhouette: RKT_SILHOUETTE,
+      structure: RKT_STRUCTURE,
+      details: RKT_DETAILS,
+      reference: RKT_REFERENCE,
+      titles: ['Axe central et volumes', 'Ogive, ailerons et tuyère', 'Hublot, bandes et flamme', 'Antenne, rivets et étoiles', 'Encrage final propre'],
+      instructions: [
+        'Trace un grand axe vertical bien droit, un grand ovale pour le corps, un triangle pointu au sommet, un cercle pour le hublot et deux triangles pour les ailerons.',
+        'Dessine la belle courbe symétrique du fuselage en ogive, les deux grands ailerons courbés sur les côtés et la tuyère plate sous la fusée.',
+        'Ajoute l’aileron central, les trois bandes courbes qui suivent la rondeur du métal, le double cercle du hublot et le contour de la flamme.',
+        'Complète avec la petite antenne du sommet, les rivets autour du hublot, la séparation du damier, la flamme intérieure et quelques étoiles autour.',
+        'Repasse tous les contours au feutre noir et gomme les axes. Colorie les bandes et les ailerons en rouge vif pour un style BD classique !'
+      ],
+      elements: [
+        ['Axe vertical', 'Ovale du corps', 'Cône du nez', 'Triangles des ailerons'],
+        ['Contour en ogive', 'Ailerons latéraux', 'Tuyère arrière'],
+        ['Aileron central', 'Bandes courbes', 'Double hublot', 'Flamme'],
+        ['Antenne', 'Rivets', 'Damier', 'Étoiles'],
+        ['Trait noir définitif', 'Nettoyage des guides']
+      ],
+      tips: [
+        'Vérifie que les deux côtés sont à la même distance de l’axe vertical.',
+        'Élargis doucement les ailerons vers le bas pour une allure élancée et stable.',
+        'Courbe légèrement les bandes vers le bas pour donner un effet 3D cylindrique.',
+        'Un petit arc blanc sur la vitre du hublot donne aussitôt l’impression de verre.',
+        'Utilise une règle seulement pour l’axe central, puis dessine les courbes à main levée.'
+      ]
+    },
+    chateau: {
+      id: 'chateau',
+      shortTitle: 'Château fort',
+      subject: 'Château fort',
+      subjectCategory: 'Architecture',
+      proportionTip: 'Le château est construit comme un jeu de cubes symétriques : deux hautes tours égales encadrent un mur plus bas et un donjon central encore plus haut.',
+      assistantReply: 'Et voilà ! Voici un modèle d’atelier étape par étape pour dessiner un château fort.',
+      keywords: /\bch[aâ]teau(x)?(\s+fort)?\b/i,
+      construction: CST_CONSTRUCTION,
+      silhouette: CST_SILHOUETTE,
+      structure: CST_STRUCTURE,
+      details: CST_DETAILS,
+      reference: CST_REFERENCE,
+      titles: ['Blocs géométriques et axe', 'Tours, créneaux et toit', 'Porte, drapeaux et fenêtres', 'Herse, pierres et herbe', 'Encrage final propre'],
+      instructions: [
+        'Trace un axe vertical central, deux grands rectangles pour les tours extérieures, un rectangle large pour le rempart et le donjon surmonté de son triangle.',
+        'Dessine la ligne de sol, les murs des tours, les créneaux réguliers au sommet, le rempart central et le grand toit pointu du donjon.',
+        'Ajoute la grande porte voûtée en double arc, les trois drapeaux qui flottent vers la droite, les fenêtres arquées et les lignes d’assise sous les créneaux.',
+        'Trace le quadrillage de la herse, les fines meurtrières, quelques groupes de pierres de taille et des touffes d’herbe au pied du château.',
+        'Repasse tous les traits au feutre noir bien net puis gomme les rectangles de construction.'
+      ],
+      elements: [
+        ['Axe central', 'Deux tours', 'Rempart', 'Donjon et toit'],
+        ['Ligne de sol', 'Créneaux', 'Toit pointu'],
+        ['Grande porte', 'Trois drapeaux', 'Fenêtres arquées'],
+        ['Grille de la herse', 'Meurtrières', 'Pierres de taille', 'Herbe'],
+        ['Trait noir définitif', 'Nettoyage des guides']
+      ],
+      tips: [
+        'Les deux tours doivent avoir exactement la même largeur et la même hauteur.',
+        'Dessine les créneaux en alternant un « haut » et un « bas » réguliers.',
+        'Fais pointer tous les drapeaux dans la même direction pour montrer le vent.',
+        'Quelques pierres isolées suffisent à suggérer un vieux mur sans le surcharger.',
+        'Les toits rouges ou bleus font ressortir immédiatement les murs gris clair.'
+      ]
+    }
+  };
+
+  // Ajouter Renard endormi et Dragon mignon à la galerie rapide
+  window.CROQUIS_DEMOS.renard = buildCuratedTutorial(CURATED_DEFS.renard, 'red');
+  window.CROQUIS_DEMOS.renard.shortTitle = 'Renard endormi';
+  window.CROQUIS_DEMOS.renard.isDemo = true;
+  window.CROQUIS_DEMOS.dragon = buildCuratedTutorial(CURATED_DEFS.dragon, 'red');
+  window.CROQUIS_DEMOS.dragon.shortTitle = 'Dragon mignon';
+  window.CROQUIS_DEMOS.dragon.isDemo = true;
+
+  window.CROQUIS_CATALOG = {
+    gaulois: window.CROQUIS_DEMOS.gaulois,
+    chat: window.CROQUIS_DEMOS.chat,
+    renard: CURATED_DEFS.renard,
+    dragon: CURATED_DEFS.dragon,
+    fusee: CURATED_DEFS.fusee,
+    chateau: CURATED_DEFS.chateau
+  };
+
+  window.findCuratedTutorial = function (text, highlightColor) {
+    var q = String(text || '').trim();
+    if (!q) return null;
+    var keys = ['renard', 'dragon', 'fusee', 'chateau'];
+    for (var i = 0; i < keys.length; i++) {
+      var def = CURATED_DEFS[keys[i]];
+      if (def.keywords.test(q)) {
+        return buildCuratedTutorial(def, highlightColor);
+      }
+    }
+    if (/\bchat(s|on)?\b/i.test(q) && !/(pirate|chapeau|aile|robot|espace|armure|chevalier|sorcier)/i.test(q)) {
+      var cat = window.CROQUIS_DEMOS.chat;
+      return Object.assign({}, cat, {
+        id: 'curated_chat_' + Date.now(),
+        isDemo: false,
+        fromChat: true,
+        isCurated: true,
+        renderMode: 'vector',
+        assistantReply: 'Voici un modèle d’atelier pour dessiner un chat assis étape par étape ! Clique sur « Plein écran » pour recopier confortablement.',
+        steps: cat.steps.map(function (s) { return Object.assign({}, s); })
+      });
+    }
+    if (/\b(ast[eé]rix|gaulois)\b/i.test(q) && !/(ob[eé]lix|id[eé]fix|sans)/i.test(q)) {
+      var g = window.CROQUIS_DEMOS.gaulois;
+      return Object.assign({}, g, {
+        id: 'curated_gaulois_' + Date.now(),
+        isDemo: false,
+        fromChat: true,
+        isCurated: true,
+        renderMode: 'vector',
+        assistantReply: 'Voici un modèle d’atelier façon guerrier gaulois BD en 5 étapes !',
+        steps: g.steps.map(function (s) { return Object.assign({}, s); })
+      });
+    }
+    return null;
+  };
 })();
 
 </script>
@@ -3805,7 +4553,7 @@ body.is-fs-open {
 
   /* ==================== Construction des prompts ==================== */
 
-  function buildPlanPrompt(numSteps, difficulty, highlightColor, textPrompt, chatHistory, currentSubject) {
+  function buildPlanPrompt(numSteps, difficulty, highlightColor, textPrompt, chatHistory, currentSubject, subjectFocus) {
     var hl = getHighlightMeta(highlightColor);
     var levelText =
       difficulty === 'intermediate'
@@ -3813,6 +4561,7 @@ body.is-fs-open {
         : 'débutant (simplifier les détails superflus, traits clairs et faciles à recopier)';
 
     var isTextMode = Boolean(textPrompt && String(textPrompt).trim());
+    var focusText = subjectFocus ? String(subjectFocus).trim() : '';
     var introLines = [];
     if (isTextMode) {
       introLines.push('Tu es un professeur de dessin franco-belge chaleureux et expert en pédagogie visuelle.');
@@ -3832,7 +4581,55 @@ body.is-fs-open {
     } else {
       introLines.push('Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.');
       introLines.push('Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.');
+      if (focusText) {
+        introLines.push('');
+        introLines.push('CONSIGNE PRIORITAIRE DE SÉLECTION DU SUJET : « ' + focusText + ' ».');
+        introLines.push('Concentre-toi UNIQUEMENT sur ce sujet précis. Ignore complètement tous les autres personnages, animaux et éléments du décor non demandés (ajoute leurs rectangles dans "excludeBoxes").');
+      }
     }
+
+    var jsonLines = [
+      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), avec exactement cette structure :',
+      '{',
+      '  "subject": "Nom court du sujet en français",',
+      '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
+      '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
+      '  "assistantReply": "Une phrase chaleureuse en français pour répondre à l’utilisateur dans le chat et présenter le dessin",'
+    ];
+
+    if (!isTextMode) {
+      jsonLines.push('  "subjectBox": [ymin, xmin, ymax, xmax],');
+      jsonLines.push('  "excludeBoxes": [[ymin, xmin, ymax, xmax]],');
+      jsonLines.push('  "constructionShapes": [');
+      jsonLines.push('    { "type": "ellipse", "cx": 500, "cy": 350, "rx": 180, "ry": 210, "rot": 0 },');
+      jsonLines.push('    { "type": "line", "x1": 500, "y1": 120, "x2": 500, "y2": 880 }');
+      jsonLines.push('  ],');
+    }
+
+    jsonLines.push('  "steps": [');
+    jsonLines.push('    {');
+    jsonLines.push('      "stepNumber": 1,');
+    jsonLines.push('      "phase": "construction | silhouette | structure | details | final",');
+    jsonLines.push('      "title": "Titre court (3 à 6 mots)",');
+    jsonLines.push('      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",');
+    jsonLines.push('      "newElements": ["élément 1", "élément 2"],');
+    jsonLines.push('      "tip": "Astuce courte et encourageante pour débutant",');
+    if (!isTextMode) {
+      jsonLines.push('      "focusBoxes": [[ymin, xmin, ymax, xmax]],');
+    }
+    jsonLines.push('      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, keeping consistent pose and framing"');
+    jsonLines.push('    }');
+    jsonLines.push('  ]');
+    jsonLines.push('}');
+
+    var extraPhotoRules = isTextMode ? [] : [
+      '',
+      'Coordonnées normalisées 0..1000 (origine en haut à gauche de l’image fournie) :',
+      '- "subjectBox" : rectangle [ymin, xmin, ymax, xmax] englobant UNIQUEMENT le sujet choisi (avec une petite marge).',
+      '- "excludeBoxes" : liste de rectangles [ymin, xmin, ymax, xmax] pour les autres personnages/objets explicitement exclus (vide [] s’il n’y en a pas).',
+      '- "constructionShapes" : 6 à 12 formes géométriques simples ("ellipse", "circle", "rect", "line") alignées exactement sur le sujet dans la photo (tête, torse/ventre, bras/jambes, axe vertical, axe des yeux).',
+      '- "focusBoxes" : pour les étapes 3 à ' + (numSteps - 1) + ', 1 à 3 rectangles [ymin, xmin, ymax, xmax] entourant les zones ajoutées à cette étape (vide [] sinon).'
+    ];
 
     return introLines.concat([
       'Niveau visé : ' + levelText + '.',
@@ -3842,27 +4639,8 @@ body.is-fs-open {
       '- Étape 1 (phase="construction") : UNIQUEMENT des formes géométriques très simples (cercles, ovales, trapèzes, cylindres) et des axes de symétrie/repères de proportions. Aucun détail ni contour final.',
       '- Étape 2 (phase="silhouette") : contour extérieur simplifié qui relie les formes géométriques de base (tête, corps, membres, grands volumes).',
       '- Étapes 3 à ' + (numSteps - 1) + ' (phase="structure" puis "details") : ajoute 2 à 4 éléments sémantiques précis par étape dans un ordre logique (ex. casque/oreilles, museau/nez/moustache, yeux/expression, vêtements/accessoires/textures).',
-      '- Étape ' + numSteps + ' (phase="final") : dessin complet au trait noir propre (encrage type livre de dessin / BD), toutes les lignes de construction effacées, sans ombrage photographique complexe.',
-      '',
-      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), avec exactement cette structure :',
-      '{',
-      '  "subject": "Nom court du sujet en français",',
-      '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
-      '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
-      '  "assistantReply": "Une phrase chaleureuse en français pour répondre à l’utilisateur dans le chat et présenter le dessin",',
-      '  "steps": [',
-      '    {',
-      '      "stepNumber": 1,',
-      '      "phase": "construction | silhouette | structure | details | final",',
-      '      "title": "Titre court (3 à 6 mots)",',
-      '      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",',
-      '      "newElements": ["élément 1", "élément 2"],',
-      '      "tip": "Astuce courte et encourageante pour débutant",',
-      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, keeping consistent pose and framing"',
-      '    }',
-      '  ]',
-      '}'
-    ]).join('\n');
+      '- Étape ' + numSteps + ' (phase="final") : dessin complet au trait noir propre (encrage type livre de dessin / BD), toutes les lignes de construction effacées, sans ombrage photographique complexe.'
+    ], extraPhotoRules, [''], jsonLines).join('\n');
   }
 
   function buildStepImagePrompt(opts) {
@@ -3874,6 +4652,7 @@ body.is-fs-open {
     var extraNote = (opts.extraNote || '').trim();
     var hasRef = Boolean(opts.originalImage && opts.originalImage.base64);
     var subjectText = (opts.subject || '').trim();
+    var focusText = (opts.subjectFocus || '').trim();
 
     var styleLine =
       difficulty === 'intermediate'
@@ -3888,6 +4667,9 @@ body.is-fs-open {
         : 'Center the subject cleanly with generous white margins, consistent framing and proportions across every step.',
       styleLine
     ];
+    if (hasRef && focusText) {
+      rules.push('CRITICAL SUBJECT ISOLATION: Draw ONLY "' + focusText + '". Completely omit all other characters, objects, and background scenery.');
+    }
 
     var body = '';
     if (stepIndex === 0) {
@@ -3928,6 +4710,27 @@ body.is-fs-open {
 
   /* ==================== Validation / normalisation du plan ==================== */
 
+  function sanitizeNormBox(box) {
+    if (!Array.isArray(box) || box.length !== 4) return null;
+    var nums = box.map(Number);
+    if (nums.some(function (n) { return !isFinite(n); })) return null;
+    var ymin = Math.max(0, Math.min(1000, nums[0]));
+    var xmin = Math.max(0, Math.min(1000, nums[1]));
+    var ymax = Math.max(0, Math.min(1000, nums[2]));
+    var xmax = Math.max(0, Math.min(1000, nums[3]));
+    if (ymax - ymin < 20 || xmax - xmin < 20) return null;
+    return [Math.round(ymin), Math.round(xmin), Math.round(ymax), Math.round(xmax)];
+  }
+
+  function sanitizeConstructionShapes(shapes) {
+    if (!Array.isArray(shapes)) return [];
+    return shapes.filter(function (s) {
+      if (!s || typeof s !== 'object') return false;
+      var t = String(s.type || '').toLowerCase();
+      return t === 'ellipse' || t === 'circle' || t === 'rect' || t === 'line';
+    }).slice(0, 16);
+  }
+
   function normalizePlan(raw, numSteps) {
     if (!raw || !Array.isArray(raw.steps) || raw.steps.length === 0) {
       throw new Error('Le plan généré ne contient aucune étape exploitable.');
@@ -3940,6 +4743,9 @@ body.is-fs-open {
         else if (idx === arr.length - 1) phase = 'final';
         else phase = idx < arr.length - 2 ? 'structure' : 'details';
       }
+      var focusBoxes = Array.isArray(s.focusBoxes)
+        ? s.focusBoxes.map(sanitizeNormBox).filter(Boolean)
+        : [];
       return {
         stepNumber: idx + 1,
         phase: String(phase).toLowerCase(),
@@ -3948,17 +4754,25 @@ body.is-fs-open {
         newElements: Array.isArray(s.newElements) ? s.newElements.map(String) : [],
         tip: String(s.tip || '').trim(),
         visualPrompt: String(s.visualPrompt || s.instruction || '').trim(),
+        focusBoxes: focusBoxes,
         imageUrl: null,
         imageBase64: null,
         imageMimeType: null
       };
     });
 
+    var excludeBoxes = Array.isArray(raw.excludeBoxes)
+      ? raw.excludeBoxes.map(sanitizeNormBox).filter(Boolean)
+      : [];
+
     return {
       subject: String(raw.subject || 'Mon sujet').trim(),
       subjectCategory: String(raw.subjectCategory || 'Dessin').trim(),
       proportionTip: String(raw.proportionTip || 'Compare la taille de la tête ou de l’élément principal avec le reste du dessin.').trim(),
       assistantReply: String(raw.assistantReply || '').trim(),
+      subjectBox: sanitizeNormBox(raw.subjectBox),
+      excludeBoxes: excludeBoxes,
+      constructionShapes: sanitizeConstructionShapes(raw.constructionShapes),
       steps: steps
     };
   }
@@ -4074,7 +4888,8 @@ body.is-fs-open {
       highlightColor,
       opts.textPrompt || '',
       opts.chatHistory || [],
-      opts.currentSubject || ''
+      opts.currentSubject || '',
+      opts.subjectFocus || ''
     );
     var models = provider === 'gemini'
       ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
@@ -4423,6 +5238,101 @@ body.is-fs-open {
     }).trim();
   }
 
+  function computeSvgAutoFitTransform(safeLayers) {
+    var combined = (safeLayers || []).filter(Boolean).join(' ');
+    if (!combined) return '';
+    var minX = Infinity;
+    var minY = Infinity;
+    var maxX = -Infinity;
+    var maxY = -Infinity;
+
+    function expand(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+
+    var tagRe = /<(circle|ellipse|rect|line|polygon|polyline|path)\b([^>]*)>/gi;
+    var m;
+    while ((m = tagRe.exec(combined)) !== null) {
+      var tag = m[1].toLowerCase();
+      var attrs = m[2] || '';
+      function attrNum(name) {
+        var am = attrs.match(new RegExp('\\b' + name + '\\s*=\\s*"([^"]*)"', 'i'));
+        return am ? parseFloat(am[1]) : NaN;
+      }
+      if (tag === 'circle') {
+        var cx = attrNum('cx'); var cy = attrNum('cy'); var r = attrNum('r');
+        if (isFinite(cx) && isFinite(cy) && isFinite(r)) {
+          expand(cx - r, cy - r); expand(cx + r, cy + r);
+        }
+      } else if (tag === 'ellipse') {
+        var ecx = attrNum('cx'); var ecy = attrNum('cy'); var rx = attrNum('rx'); var ry = attrNum('ry');
+        if (isFinite(ecx) && isFinite(ecy) && isFinite(rx) && isFinite(ry)) {
+          expand(ecx - rx, ecy - ry); expand(ecx + rx, ecy + ry);
+        }
+      } else if (tag === 'rect') {
+        var x = attrNum('x') || 0; var y = attrNum('y') || 0; var w = attrNum('width'); var h = attrNum('height');
+        if (isFinite(w) && isFinite(h)) {
+          expand(x, y); expand(x + w, y + h);
+        }
+      } else if (tag === 'line') {
+        expand(attrNum('x1'), attrNum('y1'));
+        expand(attrNum('x2'), attrNum('y2'));
+      } else if (tag === 'polygon' || tag === 'polyline') {
+        var ptsMatch = attrs.match(/\bpoints\s*=\s*"([^"]*)"/i);
+        if (ptsMatch) {
+          var nums = ptsMatch[1].match(/-?\d*\.?\d+/g) || [];
+          for (var i = 0; i + 1 < nums.length; i += 2) {
+            expand(parseFloat(nums[i]), parseFloat(nums[i + 1]));
+          }
+        }
+      } else if (tag === 'path') {
+        var dMatch = attrs.match(/\bd\s*=\s*"([^"]*)"/i);
+        if (dMatch) {
+          // Extraction prudente sur commandes absolues M, L, C, Q, S, T
+          var cmdRe = /([MLCQSTHVZmlcqsthvz])([^MLCQSTHVZmlcqsthvz]*)/g;
+          var cm;
+          var curX = 0;
+          var curY = 0;
+          while ((cm = cmdRe.exec(dMatch[1])) !== null) {
+            var cmd = cm[1];
+            var vals = (cm[2].match(/-?\d*\.?\d+/g) || []).map(Number);
+            if (cmd === 'M' || cmd === 'L' || cmd === 'T') {
+              for (var p = 0; p + 1 < vals.length; p += 2) {
+                curX = vals[p]; curY = vals[p + 1]; expand(curX, curY);
+              }
+            } else if (cmd === 'C' || cmd === 'Q' || cmd === 'S') {
+              for (var q = 0; q + 1 < vals.length; q += 2) {
+                curX = vals[q]; curY = vals[q + 1]; expand(curX, curY);
+              }
+            } else if (cmd === 'H' && vals.length) {
+              curX = vals[vals.length - 1]; expand(curX, curY);
+            } else if (cmd === 'V' && vals.length) {
+              curY = vals[vals.length - 1]; expand(curX, curY);
+            }
+          }
+        }
+      }
+    }
+
+    if (!isFinite(minX) || !isFinite(minY) || maxX <= minX || maxY <= minY) return '';
+    var bw = maxX - minX;
+    var bh = maxY - minY;
+    var margin = 55;
+    var target = 600 - margin * 2;
+    var needsFit = minX < 25 || minY < 25 || maxX > 575 || maxY > 575 || Math.max(bw, bh) < 280;
+    if (!needsFit) return '';
+    var scale = Math.min(target / bw, target / bh, 1.85);
+    var cx = (minX + maxX) / 2;
+    var cy = (minY + maxY) / 2;
+    var tx = (300 - cx * scale).toFixed(1);
+    var ty = (300 - cy * scale).toFixed(1);
+    return 'translate(' + tx + ' ' + ty + ') scale(' + scale.toFixed(3) + ')';
+  }
+
   function composeVectorStepSvg(layers, stepIndex, totalSteps, highlightColor) {
     var hl = getHighlightMeta(highlightColor);
     var safeLayers = (layers || []).map(function (layer) {
@@ -4479,10 +5389,15 @@ body.is-fs-open {
       }
     }
 
+    var fitTransform = computeSvgAutoFitTransform(safeLayers);
+    var inner = fitTransform
+      ? '<g transform="' + fitTransform + '">' + bodyParts.join('') + '</g>'
+      : bodyParts.join('');
+
     var svg =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">' +
       '<rect width="600" height="600" fill="#FFFFFF"/>' +
-      bodyParts.join('') +
+      inner +
       '</svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
@@ -4515,19 +5430,20 @@ body.is-fs-open {
       '',
       'RÈGLES TECHNIQUES STRICTES :',
       '1. Système de coordonnées UNIQUE pour tous les calques : viewBox="0 0 600 600".',
-      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires' + (hasRef ? ' visibles sur la photo.' : ' demandés.'),
+      '2. Centre le sujet en grand dans la zone x: 80..520, y: 70..530 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires' + (hasRef ? ' visibles sur la photo.' : ' demandés.'),
       '3. Utilise UNIQUEMENT ces balises géométriques : <path>, <circle>, <ellipse>, <rect>, <line>, <polyline>, <polygon>.',
       '4. N’utilise JAMAIS de balises text, image, style, script, defs, ni d’attributs de couleur (stroke/fill). L’application applique automatiquement les couleurs et épaisseurs de chaque calque !',
       '5. Pour un tout petit élément plein (pupille, bouton rond, nez/truffe noire), ajoute simplement data-solid="true" sur la balise.',
-      '6. Privilégie de belles courbes de Bézier (C, Q) fluides et lisibles.',
+      '6. Privilégie de belles courbes de Bézier (C, Q) fluides, continues et BIEN CONNECTÉES entre elles (jamais d’éléments flottants ou déconnectés !).',
       '7. Alignement pixel-parfait entre les calques :',
       '   - Calque 1 (construction) : UNIQUEMENT les formes géométriques de base (cercles, ovales, rectangles arrondis) et les axes de symétrie.',
-      '   - Calque 2 (silhouette) : le contour extérieur simplifié épousant exactement les formes du calque 1.',
-      '   - Calques 3 à ' + Math.max(2, plan.steps.length - 1) + ' : UNIQUEMENT les nouveaux traits demandés à cette étape (ne répète pas les traits des calques précédents !).',
+      '   - Calque 2 (silhouette) : OBLIGATOIREMENT le contour extérieur COMPLET ET FERMÉ de TOUT le sujet (tête + oreilles/cornes + corps + membres + queue/accessoires majeurs). Ne laisse JAMAIS la tête ou le corps uniquement dans le Calque 1 (car le Calque 1 est effacé à l’étape finale !).',
+      '   - Calques 3 à ' + Math.max(2, plan.steps.length - 1) + ' : UNIQUEMENT les nouveaux traits intérieurs demandés à cette étape, exactement ancrés sur le blueprint.',
       '   - Calque ' + plan.steps.length + ' (final) : finitions légères optionnelles (ou chaîne vide "" si tout est déjà tracé).',
       '',
-      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après) :',
+      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après), en définissant d’abord un "blueprint" partagé pour garantir que toutes les parties se touchent proprement :',
       '{',
+      '  "blueprint": { "head": "cx,cy,r", "body": "cx,cy,rx,ry", "earsOrTop": "...", "limbsOrTail": "..." },',
       '  "layers": [',
       '    { "stepNumber": 1, "svgElements": "<circle cx=\\"300\\" cy=\\"180\\" r=\\"60\\"/>..." }',
       '  ]',
@@ -4738,6 +5654,635 @@ body.is-fs-open {
 
 </script>
   <script>
+/* Atelier Croquis — Moteur de recadrage et d'extraction de traits progressifs (Canvas)
+ * Transforme une photo (BD, animal, objet) en étapes de dessin fidèles sans API image payante.
+ * Compatible navigateur (window.CroquisPhotoSketch) et Node.js (globalThis.CroquisPhotoSketch / module.exports).
+ */
+(function (root) {
+  'use strict';
+
+  var CANVAS_SIZE = 640;
+  var FRAME_MARGIN = 32;
+
+  function clamp(val, min, max) {
+    return val < min ? min : (val > max ? max : val);
+  }
+
+  function dataUrlToParts(dataUrl) {
+    var m = String(dataUrl || '').match(/^data:([^;,]+);base64,(.+)$/);
+    if (!m) return { mimeType: 'image/png', base64: '' };
+    return { mimeType: m[1], base64: m[2] };
+  }
+
+  function normalizeBox(box) {
+    if (!Array.isArray(box) || box.length !== 4) return null;
+    var ymin = Number(box[0]);
+    var xmin = Number(box[1]);
+    var ymax = Number(box[2]);
+    var xmax = Number(box[3]);
+    if (!isFinite(ymin) || !isFinite(xmin) || !isFinite(ymax) || !isFinite(xmax)) return null;
+    ymin = clamp(ymin, 0, 1000);
+    xmin = clamp(xmin, 0, 1000);
+    ymax = clamp(ymax, 0, 1000);
+    xmax = clamp(xmax, 0, 1000);
+    if (ymax - ymin < 25 || xmax - xmin < 25) return null;
+    return [ymin, xmin, ymax, xmax];
+  }
+
+  function boxAreaRatio(box) {
+    if (!box) return 0;
+    return ((box[2] - box[0]) / 1000) * ((box[3] - box[1]) / 1000);
+  }
+
+  function hexToRgb(hex) {
+    var clean = String(hex || '#DC2626').replace('#', '');
+    if (clean.length === 3) {
+      clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+    }
+    var num = parseInt(clean, 16);
+    if (!isFinite(num)) return [220, 38, 38];
+    return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+  }
+
+  /* ==================== Traitement pixel pur (testable sous Node) ==================== */
+
+  function boxBlur1D(src, w, h, radius) {
+    if (radius <= 0) return new Float32Array(src);
+    var tmp = new Float32Array(w * h);
+    var dst = new Float32Array(w * h);
+    var inv = 1 / (radius * 2 + 1);
+
+    // Passe horizontale
+    for (var y = 0; y < h; y++) {
+      var row = y * w;
+      var sum = 0;
+      for (var k = -radius; k <= radius; k++) {
+        sum += src[row + clamp(k, 0, w - 1)];
+      }
+      tmp[row] = sum * inv;
+      for (var x = 1; x < w; x++) {
+        var addIdx = clamp(x + radius, 0, w - 1);
+        var remIdx = clamp(x - radius - 1, 0, w - 1);
+        sum += src[row + addIdx] - src[row + remIdx];
+        tmp[row + x] = sum * inv;
+      }
+    }
+
+    // Passe verticale
+    for (var x2 = 0; x2 < w; x2++) {
+      var sumV = 0;
+      for (var k2 = -radius; k2 <= radius; k2++) {
+        sumV += tmp[clamp(k2, 0, h - 1) * w + x2];
+      }
+      dst[x2] = sumV * inv;
+      for (var y2 = 1; y2 < h; y2++) {
+        var addY = clamp(y2 + radius, 0, h - 1);
+        var remY = clamp(y2 - radius - 1, 0, h - 1);
+        sumV += tmp[addY * w + x2] - tmp[remY * w + x2];
+        dst[y2 * w + x2] = sumV * inv;
+      }
+    }
+    return dst;
+  }
+
+  /**
+   * Extrait une carte d'intensité de trait [0..255] depuis un tampon RGBA.
+   * Combine la réponse "trait sombre local" (idéale pour l'encrage BD) et le gradient Sobel (photos réelles).
+   */
+  function extractLineArtScore(rgba, w, h, options) {
+    var opts = options || {};
+    var sensitivity = typeof opts.sensitivity === 'number' ? clamp(opts.sensitivity, -1, 1) : 0;
+    var validRect = opts.validRect || { x: 0, y: 0, w: w, h: h };
+    var total = w * h;
+    var lum = new Float32Array(total);
+
+    for (var i = 0; i < total; i++) {
+      var o = i * 4;
+      lum[i] = 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2];
+    }
+
+    // G1 supprime le grain photo / trame papier ; G2 estime le ton local moyen
+    var g1 = boxBlur1D(lum, w, h, 1);
+    var g2 = boxBlur1D(lum, w, h, 4);
+
+    var rawScore = new Uint8Array(total);
+    var hist = new Uint32Array(256);
+    var validCount = 0;
+
+    var rx0 = clamp(Math.floor(validRect.x), 1, w - 2);
+    var ry0 = clamp(Math.floor(validRect.y), 1, h - 2);
+    var rx1 = clamp(Math.ceil(validRect.x + validRect.w) - 1, rx0, w - 2);
+    var ry1 = clamp(Math.ceil(validRect.y + validRect.h) - 1, ry0, h - 2);
+
+    for (var y = ry0; y <= ry1; y++) {
+      var row = y * w;
+      for (var x = rx0; x <= rx1; x++) {
+        var idx = row + x;
+        var darkDiff = g2[idx] - g1[idx];
+        if (darkDiff < 0) darkDiff = 0;
+
+        // Gradient Sobel sur G1
+        var tl = g1[idx - w - 1];
+        var t = g1[idx - w];
+        var tr = g1[idx - w + 1];
+        var l = g1[idx - 1];
+        var r = g1[idx + 1];
+        var bl = g1[idx + w - 1];
+        var b = g1[idx + w];
+        var br = g1[idx + w + 1];
+
+        var gx = -tl + tr - 2 * l + 2 * r - bl + br;
+        var gy = -tl - 2 * t - tr + bl + 2 * b + br;
+        var grad = Math.sqrt(gx * gx + gy * gy) * 0.25;
+
+        var combined = Math.max(darkDiff * 2.5, grad * 0.92);
+        // Renforce légèrement les noirs d'encrage BD véritables
+        if (g1[idx] < 65 && darkDiff > 10) {
+          combined = Math.max(combined, darkDiff * 3.1 + 26);
+        }
+        var s = combined >= 255 ? 255 : (combined <= 0 ? 0 : Math.round(combined));
+        rawScore[idx] = s;
+        hist[s]++;
+        validCount++;
+      }
+    }
+
+    // Seuil adaptatif : vise ~10.5% des pixels les plus marqués (modulé par sensitivity)
+    var targetRatio = clamp(0.105 + sensitivity * 0.045, 0.05, 0.19);
+    var targetPixels = Math.max(1, Math.floor(validCount * targetRatio));
+    var acc = 0;
+    var detailThresh = 32;
+    for (var v = 255; v >= 1; v--) {
+      acc += hist[v];
+      if (acc >= targetPixels) {
+        detailThresh = v;
+        break;
+      }
+    }
+    detailThresh = clamp(detailThresh, 18, 56);
+    var majorThresh = Math.min(240, Math.round(detailThresh * 1.55));
+
+    // Nettoyage des pixels isolés (voisinage 3x3 : au moins 2 voisins actifs)
+    var score = new Uint8Array(total);
+    for (var cy = ry0; cy <= ry1; cy++) {
+      var crow = cy * w;
+      for (var cx = rx0; cx <= rx1; cx++) {
+        var cidx = crow + cx;
+        var val = rawScore[cidx];
+        if (val < detailThresh) continue;
+        var neighbors = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          var nRow = (cy + dy) * w;
+          for (var dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (rawScore[nRow + cx + dx] >= detailThresh) neighbors++;
+          }
+        }
+        if (neighbors >= 2 || val >= majorThresh) {
+          score[cidx] = val;
+        }
+      }
+    }
+
+    return {
+      score: score,
+      w: w,
+      h: h,
+      detailThresh: detailThresh,
+      majorThresh: majorThresh
+    };
+  }
+
+  /* ==================== Utilitaires Canvas navigateur ==================== */
+
+  function loadImageElement(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('Impossible de charger l’image pour le recadrage ou le croquis.')); };
+      img.src = src;
+    });
+  }
+
+  function cropImageDataUrl(dataUrl, cropNorm, maxSide) {
+    var limit = maxSide || 896;
+    var crop = cropNorm || { x: 0, y: 0, w: 1, h: 1 };
+    return loadImageElement(dataUrl).then(function (img) {
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+      var sx = clamp(crop.x, 0, 0.98) * iw;
+      var sy = clamp(crop.y, 0, 0.98) * ih;
+      var sw = Math.max(24, clamp(crop.w, 0.05, 1) * iw);
+      var sh = Math.max(24, clamp(crop.h, 0.05, 1) * ih);
+      if (sx + sw > iw) sw = iw - sx;
+      if (sy + sh > ih) sh = ih - sy;
+
+      var scale = Math.min(1, limit / Math.max(sw, sh));
+      var tw = Math.max(1, Math.round(sw * scale));
+      var th = Math.max(1, Math.round(sh * scale));
+
+      var canvas = document.createElement('canvas');
+      canvas.width = tw;
+      canvas.height = th;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, tw, th);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+
+      var mimeType = 'image/jpeg';
+      var outUrl = canvas.toDataURL(mimeType, 0.88);
+      var parts = dataUrlToParts(outUrl);
+      return {
+        dataUrl: outUrl,
+        base64: parts.base64,
+        mimeType: mimeType,
+        width: tw,
+        height: th,
+        aspectRatio: tw / th
+      };
+    });
+  }
+
+  function drawConstructionGuides(ctx, shapes, mapNorm, colorHex, opacity, lineWidth, dashed) {
+    ctx.save();
+    ctx.strokeStyle = colorHex;
+    ctx.fillStyle = 'none';
+    ctx.globalAlpha = opacity;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (dashed) {
+      ctx.setLineDash([9, 7]);
+    } else {
+      ctx.setLineDash([]);
+    }
+
+    var drawnCount = 0;
+    var list = Array.isArray(shapes) ? shapes : [];
+    for (var i = 0; i < list.length; i++) {
+      var sh = list[i];
+      if (!sh || typeof sh !== 'object') continue;
+      var type = String(sh.type || '').toLowerCase();
+
+      ctx.beginPath();
+      if (type === 'circle' || type === 'ellipse') {
+        var c = mapNorm(Number(sh.cx), Number(sh.cy));
+        var rx = type === 'circle'
+          ? Math.abs(mapNorm(Number(sh.r || 80), 0).x - mapNorm(0, 0).x)
+          : Math.abs(mapNorm(Number(sh.rx || 80), 0).x - mapNorm(0, 0).x);
+        var ry = type === 'circle'
+          ? rx
+          : Math.abs(mapNorm(0, Number(sh.ry || 80)).y - mapNorm(0, 0).y);
+        if (!isFinite(c.x) || !isFinite(c.y) || rx < 4 || ry < 4) continue;
+        var rotRad = (Number(sh.rot) || 0) * Math.PI / 180;
+        ctx.ellipse(c.x, c.y, rx, ry, rotRad, 0, Math.PI * 2);
+        ctx.stroke();
+        drawnCount++;
+      } else if (type === 'rect') {
+        var p1 = mapNorm(Number(sh.x), Number(sh.y));
+        var p2 = mapNorm(Number(sh.x) + Number(sh.w || 100), Number(sh.y) + Number(sh.h || 100));
+        var rw = p2.x - p1.x;
+        var rh = p2.y - p1.y;
+        if (!isFinite(p1.x) || !isFinite(p1.y) || Math.abs(rw) < 6 || Math.abs(rh) < 6) continue;
+        ctx.strokeRect(p1.x, p1.y, rw, rh);
+        drawnCount++;
+      } else if (type === 'line') {
+        var a = mapNorm(Number(sh.x1), Number(sh.y1));
+        var b = mapNorm(Number(sh.x2), Number(sh.y2));
+        if (!isFinite(a.x) || !isFinite(a.y) || !isFinite(b.x) || !isFinite(b.y)) continue;
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        drawnCount++;
+      }
+    }
+
+    // Fallback géométrique propre si l'IA n'a renvoyé moins de 2 repères
+    if (drawnCount < 2) {
+      var boxCenter = mapNorm(500, 500);
+      var edgeRight = mapNorm(820, 500);
+      var edgeBottom = mapNorm(500, 860);
+      var frx = Math.max(40, Math.abs(edgeRight.x - boxCenter.x));
+      var fry = Math.max(50, Math.abs(edgeBottom.y - boxCenter.y));
+      ctx.beginPath();
+      ctx.ellipse(boxCenter.x, boxCenter.y, frx, fry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(boxCenter.x, boxCenter.y - fry * 1.05);
+      ctx.lineTo(boxCenter.x, boxCenter.y + fry * 1.05);
+      ctx.moveTo(boxCenter.x - frx * 1.05, boxCenter.y - fry * 0.25);
+      ctx.lineTo(boxCenter.x + frx * 1.05, boxCenter.y - fry * 0.25);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Génère un tutoriel fidèle étape par étape directement à partir de la photo :
+   * - Étape 1 : formes géométriques de construction (guides IA alignés)
+   * - Étapes 2..N-1 : traits précédents (gris) + nouveaux traits révélés (rouge ou bleu)
+   * - Étape N : encrage final noir pur sur fond blanc
+   */
+  function buildProgressivePhotoSteps(opts) {
+    var options = opts || {};
+    var plan = options.plan || { steps: [] };
+    var steps = Array.isArray(plan.steps) ? plan.steps : [];
+    var totalSteps = Math.max(steps.length, 3);
+    var hlHex = options.highlightColor === 'blue' ? '#2563EB' : '#DC2626';
+    var hlRgb = hexToRgb(hlHex);
+    var prevRgb = [75, 85, 99]; // #4B5563
+    var inkRgb = [17, 24, 39]; // #111827
+    var useSubjectBox = Boolean(options.useSubjectBox);
+    var sensitivity = typeof options.sensitivity === 'number' ? options.sensitivity : 0;
+
+    return loadImageElement(options.imageDataUrl).then(function (img) {
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+
+      // Zone source à cadrer (0..1000)
+      var normCrop = [0, 0, 1000, 1000];
+      var subjectBox = normalizeBox(plan.subjectBox);
+      if (useSubjectBox && subjectBox) {
+        var area = boxAreaRatio(subjectBox);
+        if (area >= 0.08 && area <= 0.94) {
+          var bh = subjectBox[2] - subjectBox[0];
+          var bw = subjectBox[3] - subjectBox[1];
+          var padY = Math.max(24, bh * 0.06);
+          var padX = Math.max(24, bw * 0.06);
+          normCrop = [
+            clamp(subjectBox[0] - padY, 0, 1000),
+            clamp(subjectBox[1] - padX, 0, 1000),
+            clamp(subjectBox[2] + padY, 0, 1000),
+            clamp(subjectBox[3] + padX, 0, 1000)
+          ];
+        }
+      }
+
+      var sx = (normCrop[1] / 1000) * iw;
+      var sy = (normCrop[0] / 1000) * ih;
+      var sw = Math.max(16, ((normCrop[3] - normCrop[1]) / 1000) * iw);
+      var sh = Math.max(16, ((normCrop[2] - normCrop[0]) / 1000) * ih);
+
+      // Placement centré avec marge blanche sur canevas carré 640x640
+      var avail = CANVAS_SIZE - FRAME_MARGIN * 2;
+      var scale = Math.min(avail / sw, avail / sh);
+      var dw = Math.round(sw * scale);
+      var dh = Math.round(sh * scale);
+      var dx = Math.round((CANVAS_SIZE - dw) / 2);
+      var dy = Math.round((CANVAS_SIZE - dh) / 2);
+
+      function mapNormToCanvas(nx, ny) {
+        var relX = (nx - normCrop[1]) / Math.max(1, normCrop[3] - normCrop[1]);
+        var relY = (ny - normCrop[0]) / Math.max(1, normCrop[2] - normCrop[0]);
+        return {
+          x: dx + relX * dw,
+          y: dy + relY * dh
+        };
+      }
+
+      // Référence cadrée affichée dans "Modèle de référence" et "Calque photo"
+      var refCanvas = document.createElement('canvas');
+      refCanvas.width = CANVAS_SIZE;
+      refCanvas.height = CANVAS_SIZE;
+      var refCtx = refCanvas.getContext('2d');
+      refCtx.fillStyle = '#FFFFFF';
+      refCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      refCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      var framedReferenceDataUrl = refCanvas.toDataURL('image/jpeg', 0.88);
+
+      // Canevas d'extraction (sans masquage préalable pour éviter les faux contours rectangulaires)
+      var extCanvas = document.createElement('canvas');
+      extCanvas.width = CANVAS_SIZE;
+      extCanvas.height = CANVAS_SIZE;
+      var extCtx = extCanvas.getContext('2d');
+      extCtx.fillStyle = '#FFFFFF';
+      extCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      extCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+
+      var imageData = extCtx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      var extracted = extractLineArtScore(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
+        sensitivity: sensitivity,
+        validRect: {
+          x: dx + 6,
+          y: dy + 6,
+          w: Math.max(1, dw - 12),
+          h: Math.max(1, dh - 12)
+        }
+      });
+
+      var score = extracted.score;
+      var detailThresh = extracted.detailThresh;
+      var majorThresh = extracted.majorThresh;
+      var totalPixels = CANVAS_SIZE * CANVAS_SIZE;
+
+      // Masquage des zones exclues APRÈS l'extraction (aucun bord artificiel créé)
+      var excludeBoxes = Array.isArray(plan.excludeBoxes) ? plan.excludeBoxes : [];
+      if (excludeBoxes.length) {
+        // Ne jamais masquer le cœur central du sujet cadré
+        var safeLeft = dx + dw * 0.32;
+        var safeRight = dx + dw * 0.68;
+        var safeTop = dy + dh * 0.32;
+        var safeBottom = dy + dh * 0.68;
+
+        excludeBoxes.forEach(function (eb) {
+          var box = normalizeBox(eb);
+          if (!box) return;
+          var p1 = mapNormToCanvas(box[1], box[0]);
+          var p2 = mapNormToCanvas(box[3], box[2]);
+          var bx = Math.floor(clamp(p1.x, dx, dx + dw));
+          var by = Math.floor(clamp(p1.y, dy, dy + dh));
+          var bx2 = Math.ceil(clamp(p2.x, dx, dx + dw));
+          var by2 = Math.ceil(clamp(p2.y, dy, dy + dh));
+          if (bx2 <= bx || by2 <= by) return;
+          // Protéger la zone centrale : sauter si le masque englobe tout le centre
+          var coversCenter = bx < safeLeft && bx2 > safeRight && by < safeTop && by2 > safeBottom;
+          if (coversCenter) return;
+          var ex0 = clamp(bx, 0, CANVAS_SIZE);
+          var ex1 = clamp(bx2, 0, CANVAS_SIZE);
+          var ey0 = clamp(by, 0, CANVAS_SIZE);
+          var ey1 = clamp(by2, 0, CANVAS_SIZE);
+          for (var my = ey0; my < ey1; my++) {
+            var mrow = my * CANVAS_SIZE;
+            for (var mx = ex0; mx < ex1; mx++) {
+              score[mrow + mx] = 0;
+            }
+          }
+        });
+      }
+
+      // Attribution progressive des pixels à chaque étape intermédiaire [1 .. totalSteps - 2]
+      var revealStep = new Uint8Array(totalPixels);
+      var maxRevealStep = Math.max(1, totalSteps - 2);
+
+      // Préparer les focusBoxes mappées pour les étapes 2 .. totalSteps - 2
+      var stepFocusRects = [];
+      var hasAnyFocusBox = false;
+      for (var sIdx = 2; sIdx <= maxRevealStep; sIdx++) {
+        var st = steps[sIdx];
+        var mappedRects = [];
+        if (st && Array.isArray(st.focusBoxes)) {
+          st.focusBoxes.forEach(function (fb) {
+            var b = normalizeBox(fb);
+            if (!b) return;
+            var a = mapNormToCanvas(b[1], b[0]);
+            var bpt = mapNormToCanvas(b[3], b[2]);
+            mappedRects.push({ x1: a.x, y1: a.y, x2: bpt.x, y2: bpt.y });
+            hasAnyFocusBox = true;
+          });
+        }
+        stepFocusRects[sIdx] = mappedRects;
+      }
+
+      if (maxRevealStep <= 1) {
+        for (var pSingle = 0; pSingle < totalPixels; pSingle++) {
+          if (score[pSingle] >= detailThresh) revealStep[pSingle] = 1;
+        }
+      } else if (hasAnyFocusBox) {
+        // Avec focusBoxes : chaque zone sémantique s'illumine vivement sur son étape,
+        // même si ses traits d'encre dépassent majorThresh.
+        for (var pf = 0; pf < totalPixels; pf++) {
+          var scf = score[pf];
+          if (scf < detailThresh) continue;
+          var px = pf % CANVAS_SIZE;
+          var py = (pf - px) / CANVAS_SIZE;
+          var assigned = 0;
+          for (var fs = 2; fs <= maxRevealStep; fs++) {
+            var rects = stepFocusRects[fs];
+            if (!rects || !rects.length) continue;
+            for (var ri = 0; ri < rects.length; ri++) {
+              var rc = rects[ri];
+              if (px >= rc.x1 && px <= rc.x2 && py >= rc.y1 && py <= rc.y2) {
+                assigned = fs;
+                break;
+              }
+            }
+            if (assigned) break;
+          }
+          if (!assigned) {
+            assigned = scf >= majorThresh ? 1 : maxRevealStep;
+          }
+          revealStep[pf] = assigned;
+        }
+      } else {
+        // Sans focusBoxes : répartition par quantiles sur tous les pixels actifs
+        // Étape 2 = ~48% des traits les plus appuyés, étapes suivantes = ~52% restants
+        var activeScores = [];
+        for (var pa = 0; pa < totalPixels; pa++) {
+          var sca = score[pa];
+          if (sca >= detailThresh) activeScores.push(sca);
+        }
+        activeScores.sort(function (a, b) { return b - a; });
+
+        var silhouetteCut = detailThresh;
+        var restThresholds = [];
+        var laterStepsCount = Math.max(1, maxRevealStep - 1);
+        if (activeScores.length) {
+          var silIdx = clamp(Math.floor(activeScores.length * 0.48), 0, activeScores.length - 1);
+          silhouetteCut = activeScores[silIdx];
+          for (var bi = 1; bi < laterStepsCount; bi++) {
+            var frac = 0.48 + (0.52 * bi) / laterStepsCount;
+            var qIdx = clamp(Math.floor(frac * activeScores.length), 0, activeScores.length - 1);
+            restThresholds.push(activeScores[qIdx]);
+          }
+        }
+
+        for (var pq = 0; pq < totalPixels; pq++) {
+          var scq = score[pq];
+          if (scq < detailThresh) continue;
+          if (scq >= silhouetteCut) {
+            revealStep[pq] = 1;
+          } else {
+            var qAssigned = 2;
+            for (var ti = 0; ti < restThresholds.length; ti++) {
+              if (scq <= restThresholds[ti]) {
+                qAssigned = 2 + ti + 1;
+              }
+            }
+            if (qAssigned > maxRevealStep) qAssigned = maxRevealStep;
+            revealStep[pq] = qAssigned;
+          }
+        }
+      }
+
+      // Génération des images PNG de chaque étape
+      var stepImages = [];
+      var denom = Math.max(1, 255 - detailThresh);
+
+      for (var stepIdx = 0; stepIdx < totalSteps; stepIdx++) {
+        var stepCanvas = document.createElement('canvas');
+        stepCanvas.width = CANVAS_SIZE;
+        stepCanvas.height = CANVAS_SIZE;
+        var ctx = stepCanvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        if (stepIdx === 0) {
+          // Étape 1 : formes géométriques de construction + axes en bleu crayon pointillé
+          drawConstructionGuides(ctx, plan.constructionShapes, mapNormToCanvas, '#2563EB', 0.92, 3, true);
+        } else {
+          // Guides estompés uniquement sur étapes 2 et 3
+          if (stepIdx === 1) {
+            drawConstructionGuides(ctx, plan.constructionShapes, mapNormToCanvas, '#CBD5E1', 0.72, 2.4, true);
+          } else if (stepIdx === 2 && stepIdx < totalSteps - 1) {
+            drawConstructionGuides(ctx, plan.constructionShapes, mapNormToCanvas, '#CBD5E1', 0.38, 2, true);
+          }
+
+          var outImg = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          var out = outImg.data;
+          var isFinal = stepIdx === totalSteps - 1;
+
+          for (var k = 0; k < totalPixels; k++) {
+            var rev = revealStep[k];
+            if (!rev) continue;
+            if (!isFinal && rev > stepIdx) continue;
+
+            var sVal = score[k];
+            var alpha = clamp(((sVal - detailThresh) / denom) * 1.45 + 0.35, 0.25, 1);
+            if (isFinal) {
+              alpha = clamp(((sVal - detailThresh) / denom) * 1.7 + 0.42, 0.32, 1);
+            }
+            var rgb = isFinal ? inkRgb : (rev === stepIdx ? hlRgb : prevRgb);
+            var oIdx = k * 4;
+            var invA = 1 - alpha;
+            out[oIdx] = Math.round(out[oIdx] * invA + rgb[0] * alpha);
+            out[oIdx + 1] = Math.round(out[oIdx + 1] * invA + rgb[1] * alpha);
+            out[oIdx + 2] = Math.round(out[oIdx + 2] * invA + rgb[2] * alpha);
+            out[oIdx + 3] = 255;
+          }
+          ctx.putImageData(outImg, 0, 0);
+        }
+
+        stepImages.push({
+          dataUrl: stepCanvas.toDataURL('image/png'),
+          mimeType: 'image/png',
+          base64: null
+        });
+      }
+
+      return {
+        framedReferenceDataUrl: framedReferenceDataUrl,
+        stepImages: stepImages
+      };
+    });
+  }
+
+  var api = {
+    CANVAS_SIZE: CANVAS_SIZE,
+    FRAME_MARGIN: FRAME_MARGIN,
+    extractLineArtScore: extractLineArtScore,
+    cropImageDataUrl: cropImageDataUrl,
+    buildProgressivePhotoSteps: buildProgressivePhotoSteps
+  };
+
+  root.CroquisPhotoSketch = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
 /* Atelier Croquis — Bibliothèque / Historique local (IndexedDB + fallback) */
 (function (root) {
   'use strict';
@@ -4919,7 +6464,9 @@ body.is-fs-open {
       subjectCategory: String(tutorial.subjectCategory || 'Dessin'),
       proportionTip: String(tutorial.proportionTip || ''),
       fromChat: fromChat,
-      renderMode: tutorial.renderMode === 'image' ? 'image' : 'vector',
+      renderMode: tutorial.renderMode === 'image' ? 'image' : (tutorial.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector'),
+      subjectFocus: String(tutorial.subjectFocus || ''),
+      photoPlan: tutorial.photoPlan ? cloneValue(tutorial.photoPlan) : null,
       highlightColor: tutorial.highlightColor === 'blue' ? 'blue' : 'red',
       difficulty: tutorial.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
       provider: String(tutorial.provider || 'gemini'),
@@ -4939,7 +6486,7 @@ body.is-fs-open {
     if (!record || typeof record !== 'object') return null;
     var parseDataUrl = typeof dataUrlToPartsFn === 'function' ? dataUrlToPartsFn : null;
     var fromChat = Boolean(record.fromChat);
-    var renderMode = record.renderMode === 'image' ? 'image' : 'vector';
+    var renderMode = record.renderMode === 'image' ? 'image' : (record.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector');
     var refUrl = String(record.referenceImage || record.thumbnail || '');
 
     var originalImage = null;
@@ -5000,6 +6547,8 @@ body.is-fs-open {
       savedInLibrary: true,
       fromChat: fromChat,
       renderMode: renderMode,
+      subjectFocus: String(record.subjectFocus || ''),
+      photoPlan: record.photoPlan ? cloneValue(record.photoPlan) : null,
       subject: String(record.subject || 'Mon dessin'),
       subjectCategory: String(record.subjectCategory || 'Dessin'),
       proportionTip: String(record.proportionTip || ''),
@@ -5304,7 +6853,10 @@ body.is-fs-open {
     libraryItems: [],
     libraryFilter: 'all', // 'all' | 'photo' | 'chat'
     libraryQuery: '',
-    clearLibraryArmed: false
+    clearLibraryArmed: false,
+    rawUploadedImage: null, // { dataUrl, width, height, name }
+    cropRect: { x: 0, y: 0, w: 1, h: 1 },
+    cropDrag: null
   };
 
   /* ==================== Références DOM ==================== */
@@ -5328,11 +6880,24 @@ body.is-fs-open {
     libraryFooterCount: document.getElementById('library-footer-count'),
     clearLibraryBtn: document.getElementById('clear-library-btn'),
 
+    cropModal: document.getElementById('crop-modal'),
+    closeCropBtn: document.getElementById('close-crop-btn'),
+    cropStage: document.getElementById('crop-stage'),
+    cropImg: document.getElementById('crop-img'),
+    cropBox: document.getElementById('crop-box'),
+    cropResetBtn: document.getElementById('crop-reset-btn'),
+    cropCancelBtn: document.getElementById('crop-cancel-btn'),
+    cropApplyBtn: document.getElementById('crop-apply-btn'),
+
     sourceModeGroup: document.getElementById('source-mode-group'),
     sourceTabPhoto: document.getElementById('source-tab-photo'),
     sourceTabChat: document.getElementById('source-tab-chat'),
     sourcePhotoPane: document.getElementById('source-photo-pane'),
     sourceChatPane: document.getElementById('source-chat-pane'),
+
+    photoFocusInput: document.getElementById('photo-focus-input'),
+    cropPhotoBtn: document.getElementById('crop-photo-btn'),
+    renderModeHint: document.getElementById('render-mode-hint'),
 
     chatResetBtn: document.getElementById('chat-reset-btn'),
     chatMessages: document.getElementById('chat-messages'),
@@ -5519,7 +7084,19 @@ body.is-fs-open {
     Array.prototype.forEach.call(el.highlightGroup.querySelectorAll('.swatch-btn'), function (b) {
       b.classList.toggle('is-active', b.dataset.color === state.settings.highlightColor);
     });
+    updateRenderModeHint();
     updateApiBadge();
+  }
+
+  function updateRenderModeHint() {
+    if (!el.renderModeHint) return;
+    if (state.settings.renderMode === 'image') {
+      el.renderModeHint.textContent = 'Image HD : dessin redessiné par l’IA à chaque étape (compte API payant requis).';
+    } else if (state.sourceTab === 'chat') {
+      el.renderModeHint.textContent = 'Mode Gratuit : modèles d’atelier prêts (renard, dragon, fusée, château, chat, gaulois) ou croquis IA pour tout autre sujet.';
+    } else {
+      el.renderModeHint.textContent = 'Mode Gratuit : traits réels extraits de votre photo + guides géométriques alignés par Gemini.';
+    }
   }
 
   /* ==================== Gestion des exemples démo ==================== */
@@ -5575,14 +7152,24 @@ body.is-fs-open {
     renderAll();
   }
 
-  /* ==================== Import de photo ==================== */
+  /* ==================== Import de photo & Recadrage ==================== */
   function handleSelectedFile(file) {
     if (!file || !file.type || file.type.indexOf('image/') !== 0) {
       setStatus(el.statusBanner, 'error', 'Veuillez sélectionner un fichier image valide (JPG, PNG ou WebP).');
       return;
     }
     setStatus(el.statusBanner, '', '');
-    window.CroquisAI.prepareImageForApi(file, 896)
+    window.CroquisAI.prepareImageForApi(file, 1280)
+      .then(function (rawInfo) {
+        state.rawUploadedImage = {
+          dataUrl: rawInfo.dataUrl,
+          width: rawInfo.width,
+          height: rawInfo.height,
+          name: file.name || 'photo.jpg'
+        };
+        state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+        return window.CroquisAI.prepareImageForApi(rawInfo.dataUrl, 896);
+      })
       .then(function (imgInfo) {
         state.uploadedImage = {
           dataUrl: imgInfo.dataUrl,
@@ -5590,14 +7177,14 @@ body.is-fs-open {
           mimeType: imgInfo.mimeType,
           width: imgInfo.width,
           height: imgInfo.height,
-          name: file.name || 'photo.jpg'
+          name: state.rawUploadedImage.name
         };
         el.dropZone.hidden = true;
         el.photoPreview.hidden = false;
         el.photoPreviewImg.src = imgInfo.dataUrl;
         el.photoPreviewName.textContent = state.uploadedImage.name;
         el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Prête';
-        showToast('Photo chargée ! Cliquez sur « Générer les étapes avec l’IA ».');
+        showToast('Photo chargée ! Utilisez « Recadrer » pour isoler un seul personnage.');
       })
       .catch(function (err) {
         setStatus(el.statusBanner, 'error', err.message || 'Impossible de préparer cette image.');
@@ -5606,10 +7193,64 @@ body.is-fs-open {
 
   function clearUploadedPhoto() {
     state.uploadedImage = null;
+    state.rawUploadedImage = null;
+    state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
     el.fileInput.value = '';
     el.cameraInput.value = '';
     el.photoPreview.hidden = true;
     el.dropZone.hidden = false;
+  }
+
+  function clampCropVal(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function renderCropBox() {
+    if (!el.cropBox) return;
+    var r = state.cropRect;
+    el.cropBox.style.left = (r.x * 100) + '%';
+    el.cropBox.style.top = (r.y * 100) + '%';
+    el.cropBox.style.width = (r.w * 100) + '%';
+    el.cropBox.style.height = (r.h * 100) + '%';
+  }
+
+  function openCropModal() {
+    if (!state.rawUploadedImage || !el.cropModal) return;
+    el.cropImg.src = state.rawUploadedImage.dataUrl;
+    el.cropModal.hidden = false;
+    renderCropBox();
+  }
+
+  function closeCropModal() {
+    if (!el.cropModal) return;
+    state.cropDrag = null;
+    el.cropModal.hidden = true;
+  }
+
+  function applyCropSelection() {
+    if (!state.rawUploadedImage || !window.CroquisPhotoSketch) return;
+    el.cropApplyBtn.disabled = true;
+    window.CroquisPhotoSketch.cropImageDataUrl(state.rawUploadedImage.dataUrl, state.cropRect, 896)
+      .then(function (imgInfo) {
+        state.uploadedImage = {
+          dataUrl: imgInfo.dataUrl,
+          base64: imgInfo.base64,
+          mimeType: imgInfo.mimeType,
+          width: imgInfo.width,
+          height: imgInfo.height,
+          name: state.rawUploadedImage.name
+        };
+        el.photoPreviewImg.src = imgInfo.dataUrl;
+        el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Recadrée';
+        closeCropModal();
+        showToast('Photo recadrée ! Vous pouvez lancer la génération.');
+      })
+      .catch(function (err) {
+        setStatus(el.statusBanner, 'error', err.message || 'Impossible de recadrer cette photo.');
+      })
+      .finally(function () {
+        el.cropApplyBtn.disabled = false;
+      });
   }
 
   /* ==================== Rendu de l'atelier ==================== */
@@ -6155,7 +7796,7 @@ body.is-fs-open {
           m.className = 'lib-card-meta';
           m.textContent =
             ((item.steps && item.steps.length) || 0) + ' étapes · ' +
-            (item.renderMode === 'image' ? 'Image HD' : 'Vectoriel') + ' · ' +
+            (item.renderMode === 'image' ? 'Image HD' : (item.renderMode === 'photo-sketch' ? 'Traits photo' : 'Vectoriel')) + ' · ' +
             fmtDate(item.updatedAt);
           body.appendChild(h);
           body.appendChild(m);
@@ -6321,6 +7962,7 @@ body.is-fs-open {
     if (el.sourcePhotoPane) el.sourcePhotoPane.hidden = isChat;
     if (el.sourceChatPane) el.sourceChatPane.hidden = !isChat;
     if (el.generateBtn) el.generateBtn.hidden = isChat;
+    updateRenderModeHint();
   }
 
   function appendChatMessage(role, text, isError) {
@@ -6373,6 +8015,51 @@ body.is-fs-open {
     var text = String(rawText || '').trim();
     if (!text) return;
 
+    var prevChatTutorial = state.tutorial && !state.tutorial.isDemo && state.tutorial.fromChat ? state.tutorial : null;
+    var currentSubject = prevChatTutorial ? prevChatTutorial.subject : '';
+    var followUp = isFollowUpAdjustment(text, currentSubject);
+    var activeModeSetting = state.settings.renderMode === 'image' ? 'image' : 'vector';
+
+    // Modèles d'atelier (renard endormi, dragon mignon, fusée, château, chat, gaulois)
+    if (activeModeSetting === 'vector' && !followUp && typeof window.findCuratedTutorial === 'function') {
+      var curated = window.findCuratedTutorial(text, state.settings.highlightColor);
+      if (curated) {
+        appendChatMessage('user', text);
+        if (el.chatInput) el.chatInput.value = '';
+        state.tutorial = {
+          id: curated.id,
+          isDemo: false,
+          fromChat: true,
+          isCurated: true,
+          renderMode: 'vector',
+          subject: curated.subject,
+          subjectCategory: curated.subjectCategory,
+          proportionTip: curated.proportionTip,
+          referenceImage: curated.referenceImage,
+          originalImage: null,
+          highlightColor: curated.highlightColor,
+          difficulty: state.settings.difficulty,
+          provider: 'curated',
+          visionModel: '',
+          imageModel: '',
+          steps: curated.steps.map(function (s) { return Object.assign({}, s, { loading: false }); })
+        };
+        var cReply = curated.assistantReply || ('Voici un modèle d’atelier étape par étape pour « ' + curated.subject + ' » !');
+        state.chatHistory.push({ role: 'user', text: text });
+        state.chatHistory.push({ role: 'assistant', text: cReply });
+        if (state.chatHistory.length > 12) state.chatHistory = state.chatHistory.slice(-12);
+        appendChatMessage('ai', cReply);
+        await saveCurrentTutorialToLibrary();
+        setStatus(el.statusBanner, 'success', 'Modèle d’atelier « ' + curated.subject + ' » prêt ! Enregistré dans votre bibliothèque.');
+        state.currentStepIndex = 0;
+        renderAll();
+        if (window.innerWidth <= 960 && el.studioSection && typeof el.studioSection.scrollIntoView === 'function') {
+          el.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+    }
+
     var apiKey = getActiveApiKey();
     if (!apiKey) {
       if (el.chatInput) el.chatInput.value = text;
@@ -6385,9 +8072,6 @@ body.is-fs-open {
     if (el.chatInput) el.chatInput.value = '';
 
     var priorHistory = state.chatHistory.slice(-6);
-    var prevChatTutorial = state.tutorial && !state.tutorial.isDemo && state.tutorial.fromChat ? state.tutorial : null;
-    var currentSubject = prevChatTutorial ? prevChatTutorial.subject : '';
-    var followUp = isFollowUpAdjustment(text, currentSubject);
     var previousLayers = followUp && prevChatTutorial && Array.isArray(prevChatTutorial.rawLayers)
       ? prevChatTutorial.rawLayers
       : null;
@@ -6628,12 +8312,13 @@ body.is-fs-open {
     var numSteps = state.settings.numSteps;
     var difficulty = state.settings.difficulty;
     var highlightColor = state.settings.highlightColor;
+    var subjectFocus = el.photoFocusInput ? el.photoFocusInput.value.trim() : '';
 
     var controller = new AbortController();
     state.abortController = controller;
     setGeneratingUI(true);
     setStatus(el.statusBanner, '', '');
-    setProgress(8, 'Phase 1/2 : Analyse du sujet…', 'L’IA découpe votre photo en ' + numSteps + ' étapes pédagogiques.');
+    setProgress(8, 'Phase 1/2 : Analyse du sujet…', subjectFocus ? 'Repérage de « ' + subjectFocus + ' »…' : 'L’IA découpe votre photo en ' + numSteps + ' étapes pédagogiques.');
 
     try {
       var plan = await window.CroquisAI.planDrawingSteps({
@@ -6645,16 +8330,24 @@ body.is-fs-open {
         numSteps: numSteps,
         difficulty: difficulty,
         highlightColor: highlightColor,
+        subjectFocus: subjectFocus,
         signal: controller.signal,
         onStatus: function (msg) {
           setProgress(10, 'Phase 1/2 : Analyse du sujet…', msg);
         }
       });
 
+      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
       state.tutorial = {
         id: 'ai_' + Date.now(),
         isDemo: false,
-        renderMode: state.settings.renderMode,
+        renderMode: activeMode === 'image' ? 'image' : 'photo-sketch',
+        subjectFocus: subjectFocus,
+        photoPlan: {
+          subjectBox: plan.subjectBox || null,
+          excludeBoxes: plan.excludeBoxes || [],
+          constructionShapes: plan.constructionShapes || []
+        },
         subject: plan.subject,
         subjectCategory: plan.subjectCategory,
         proportionTip: plan.proportionTip,
@@ -6677,7 +8370,6 @@ body.is-fs-open {
       renderAll();
 
       var total = state.tutorial.steps.length;
-      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
       var fellBackFromImageQuota = false;
 
       if (activeMode === 'image') {
@@ -6703,6 +8395,7 @@ body.is-fs-open {
               imageModel: imageModel,
               originalImage: state.tutorial.originalImage,
               previousStepImage: previousImage,
+              subjectFocus: subjectFocus,
               stepPlan: step,
               stepIndex: i,
               totalSteps: total,
@@ -6730,7 +8423,7 @@ body.is-fs-open {
             if (i === 0 && window.CroquisAI.isFreeTierImageQuotaError(imgErr && imgErr.message)) {
               fellBackFromImageQuota = true;
               activeMode = 'vector';
-              state.tutorial.renderMode = 'vector';
+              state.tutorial.renderMode = 'photo-sketch';
               step.loading = false;
               break;
             }
@@ -6744,34 +8437,30 @@ body.is-fs-open {
         renderStepStrip();
         renderCurrentStep();
         setProgress(
-          45,
-          'Phase 2/2 : Dessin vectoriel IA…',
+          55,
+          'Phase 2/2 : Extraction des traits fidèles…',
           fellBackFromImageQuota
-            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers le mode Vectoriel IA gratuit…'
-            : 'Création des ' + total + ' calques de dessin progressifs (gratuit).'
+            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers les contours photo fidèles (gratuit)…'
+            : 'Transformation progressive de votre photo en ' + total + ' étapes propres.'
         );
 
-        var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
-          provider: provider,
-          apiKey: apiKey,
-          visionModel: visionModel,
-          originalImage: state.tutorial.originalImage,
+        var sketchSensitivity = difficulty === 'intermediate' ? 0.25 : -0.1;
+        var sketchRes = await window.CroquisPhotoSketch.buildProgressivePhotoSteps({
+          imageDataUrl: state.uploadedImage.dataUrl,
           plan: plan,
           highlightColor: highlightColor,
-          difficulty: difficulty,
-          signal: controller.signal,
-          onStatus: function (msg) {
-            setProgress(55, 'Phase 2/2 : Dessin vectoriel IA…', msg);
-          }
+          useSubjectBox: Boolean(subjectFocus),
+          sensitivity: sketchSensitivity
         });
 
-        state.tutorial.rawLayers = vecResult.rawLayers;
+        state.tutorial.renderMode = 'photo-sketch';
+        state.tutorial.referenceImage = sketchRes.framedReferenceDataUrl || state.uploadedImage.dataUrl;
         state.tutorial.steps.forEach(function (s, idx) {
-          var vImg = vecResult.stepImages[idx];
+          var sImg = sketchRes.stepImages[idx];
           s.loading = false;
-          s.imageUrl = vImg ? vImg.dataUrl : null;
+          s.imageUrl = sImg ? sImg.dataUrl : null;
           s.imageBase64 = null;
-          s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
+          s.imageMimeType = sImg ? sImg.mimeType : 'image/png';
         });
       }
 
@@ -6781,13 +8470,13 @@ body.is-fs-open {
         setStatus(
           el.statusBanner,
           'info',
-          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) ! Enregistré dans votre bibliothèque.'
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été créé en Mode Gratuit (traits photo fidèles + guides IA) ! Enregistré dans votre bibliothèque.'
         );
       } else {
         setStatus(
           el.statusBanner,
           'success',
-          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
+          'Tutoriel généré en ' + (activeMode === 'vector' ? 'Mode Gratuit (traits photo + guides IA)' : 'Image HD') + ' ! Enregistré dans votre bibliothèque.'
         );
       }
       state.currentStepIndex = 0;
@@ -6833,7 +8522,82 @@ body.is-fs-open {
     setStatus(el.statusBanner, '', '');
 
     try {
-      if (state.tutorial.renderMode === 'vector') {
+      if (state.tutorial.renderMode === 'photo-sketch') {
+        var note = String(el.regenNote.value || '').trim();
+        var srcDataUrl = (state.tutorial.originalImage && state.tutorial.originalImage.dataUrl) || state.tutorial.referenceImage;
+        var simMatch = /(plus simple|moins de traits|epure|épuré|net|propre|léger|leger)/i.test(note);
+        var detMatch = /(plus de d[eé]tails?|plus fonc[eé]|plus marqu[eé]|plus pr[eé]cis)/i.test(note);
+        var basePlan = {
+          subject: state.tutorial.subject,
+          subjectBox: (state.tutorial.photoPlan && state.tutorial.photoPlan.subjectBox) || null,
+          excludeBoxes: (state.tutorial.photoPlan && state.tutorial.photoPlan.excludeBoxes) || [],
+          constructionShapes: (state.tutorial.photoPlan && state.tutorial.photoPlan.constructionShapes) || [],
+          steps: state.tutorial.steps
+        };
+        var sens = state.tutorial.difficulty === 'intermediate' ? 0.25 : -0.1;
+        var useSubBox = Boolean(state.tutorial.subjectFocus);
+
+        if (simMatch && !detMatch) {
+          sens = -0.65;
+          el.stageLoaderText.textContent = 'Simplification des traits…';
+        } else if (detMatch && !simMatch) {
+          sens = 0.65;
+          el.stageLoaderText.textContent = 'Renforcement des détails…';
+        } else if (note && state.tutorial.originalImage && state.tutorial.originalImage.base64) {
+          el.stageLoaderText.textContent = 'Nouvelle analyse ciblée…';
+          var newFocus = [state.tutorial.subjectFocus, note].filter(Boolean).join('. ');
+          var newPlan = await window.CroquisAI.planDrawingSteps({
+            provider: state.settings.provider,
+            apiKey: apiKey,
+            visionModel: state.settings.visionModels[state.settings.provider],
+            imageBase64: state.tutorial.originalImage.base64,
+            mimeType: state.tutorial.originalImage.mimeType,
+            numSteps: state.tutorial.steps.length,
+            difficulty: state.tutorial.difficulty || state.settings.difficulty,
+            highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+            subjectFocus: newFocus,
+            signal: controller.signal
+          });
+          basePlan = newPlan;
+          state.tutorial.subjectFocus = newFocus;
+          state.tutorial.subject = newPlan.subject;
+          state.tutorial.proportionTip = newPlan.proportionTip;
+          state.tutorial.photoPlan = {
+            subjectBox: newPlan.subjectBox || null,
+            excludeBoxes: newPlan.excludeBoxes || [],
+            constructionShapes: newPlan.constructionShapes || []
+          };
+          newPlan.steps.forEach(function (ns, ni) {
+            if (state.tutorial.steps[ni]) {
+              state.tutorial.steps[ni].title = ns.title;
+              state.tutorial.steps[ni].instruction = ns.instruction;
+              state.tutorial.steps[ni].newElements = ns.newElements;
+              state.tutorial.steps[ni].tip = ns.tip;
+              state.tutorial.steps[ni].focusBoxes = ns.focusBoxes;
+            }
+          });
+          useSubBox = true;
+        }
+
+        var reSketch = await window.CroquisPhotoSketch.buildProgressivePhotoSteps({
+          imageDataUrl: srcDataUrl,
+          plan: basePlan,
+          highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+          useSubjectBox: useSubBox,
+          sensitivity: sens
+        });
+        if (reSketch.framedReferenceDataUrl) {
+          state.tutorial.referenceImage = reSketch.framedReferenceDataUrl;
+        }
+        state.tutorial.steps.forEach(function (s, i) {
+          var sImg = reSketch.stepImages[i];
+          s.imageUrl = sImg ? sImg.dataUrl : null;
+          s.imageBase64 = null;
+          s.imageMimeType = 'image/png';
+        });
+        el.regenNote.value = '';
+        showToast('Traits photo ajustés sur toutes les étapes !');
+      } else if (state.tutorial.renderMode === 'vector') {
         el.stageLoaderText.textContent = 'Affinage du dessin vectoriel IA…';
         var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
           provider: state.settings.provider,
@@ -7557,11 +9321,102 @@ body.is-fs-open {
       el.clearLibraryBtn.addEventListener('click', handleClearLibraryClick);
     }
 
+    // Recadrage photo
+    if (el.cropPhotoBtn) {
+      el.cropPhotoBtn.addEventListener('click', openCropModal);
+    }
+    if (el.closeCropBtn) {
+      el.closeCropBtn.addEventListener('click', closeCropModal);
+    }
+    if (el.cropCancelBtn) {
+      el.cropCancelBtn.addEventListener('click', closeCropModal);
+    }
+    if (el.cropResetBtn) {
+      el.cropResetBtn.addEventListener('click', function () {
+        state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+        renderCropBox();
+      });
+    }
+    if (el.cropApplyBtn) {
+      el.cropApplyBtn.addEventListener('click', applyCropSelection);
+    }
+    if (el.cropModal) {
+      el.cropModal.addEventListener('click', function (e) {
+        if (e.target === el.cropModal) closeCropModal();
+      });
+    }
+    if (el.cropBox && el.cropStage) {
+      el.cropBox.addEventListener('pointerdown', function (e) {
+        var handle = e.target && e.target.dataset ? e.target.dataset.handle : '';
+        var rect = el.cropStage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        e.preventDefault();
+        state.cropDrag = {
+          mode: handle || 'move',
+          startX: e.clientX,
+          startY: e.clientY,
+          stageW: rect.width,
+          stageH: rect.height,
+          orig: Object.assign({}, state.cropRect)
+        };
+        if (el.cropBox.setPointerCapture && e.pointerId != null) {
+          try { el.cropBox.setPointerCapture(e.pointerId); } catch (_err) {}
+        }
+      });
+
+      el.cropBox.addEventListener('pointermove', function (e) {
+        if (!state.cropDrag) return;
+        var d = state.cropDrag;
+        var dx = (e.clientX - d.startX) / d.stageW;
+        var dy = (e.clientY - d.startY) / d.stageH;
+        var o = d.orig;
+        var minSize = 0.12;
+        var x = o.x;
+        var y = o.y;
+        var w = o.w;
+        var h = o.h;
+
+        if (d.mode === 'move') {
+          x = clampCropVal(o.x + dx, 0, 1 - o.w);
+          y = clampCropVal(o.y + dy, 0, 1 - o.h);
+        } else {
+          if (d.mode.indexOf('w') !== -1) {
+            var nx = clampCropVal(o.x + dx, 0, o.x + o.w - minSize);
+            w = o.x + o.w - nx;
+            x = nx;
+          }
+          if (d.mode.indexOf('e') !== -1) {
+            w = clampCropVal(o.w + dx, minSize, 1 - o.x);
+          }
+          if (d.mode.indexOf('n') !== -1) {
+            var ny = clampCropVal(o.y + dy, 0, o.y + o.h - minSize);
+            h = o.y + o.h - ny;
+            y = ny;
+          }
+          if (d.mode.indexOf('s') !== -1) {
+            h = clampCropVal(o.h + dy, minSize, 1 - o.y);
+          }
+        }
+        state.cropRect = { x: x, y: y, w: w, h: h };
+        renderCropBox();
+      });
+
+      function endCropDrag() {
+        state.cropDrag = null;
+      }
+      el.cropBox.addEventListener('pointerup', endCropDrag);
+      el.cropBox.addEventListener('pointercancel', endCropDrag);
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (state.fullscreenOpen) {
           closeFullscreen();
+          return;
+        }
+        if (el.cropModal && !el.cropModal.hidden) {
+          closeCropModal();
           return;
         }
         if (el.libraryModal && !el.libraryModal.hidden) {
@@ -7574,7 +9429,14 @@ body.is-fs-open {
         }
       }
       var tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden || (el.libraryModal && !el.libraryModal.hidden)) return;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        !el.apiModal.hidden ||
+        (el.libraryModal && !el.libraryModal.hidden) ||
+        (el.cropModal && !el.cropModal.hidden)
+      ) return;
       if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
       if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {

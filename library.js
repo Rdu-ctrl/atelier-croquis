@@ -179,7 +179,9 @@
       subjectCategory: String(tutorial.subjectCategory || 'Dessin'),
       proportionTip: String(tutorial.proportionTip || ''),
       fromChat: fromChat,
-      renderMode: tutorial.renderMode === 'image' ? 'image' : 'vector',
+      renderMode: tutorial.renderMode === 'image' ? 'image' : (tutorial.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector'),
+      subjectFocus: String(tutorial.subjectFocus || ''),
+      photoPlan: tutorial.photoPlan ? cloneValue(tutorial.photoPlan) : null,
       highlightColor: tutorial.highlightColor === 'blue' ? 'blue' : 'red',
       difficulty: tutorial.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
       provider: String(tutorial.provider || 'gemini'),
@@ -199,7 +201,7 @@
     if (!record || typeof record !== 'object') return null;
     var parseDataUrl = typeof dataUrlToPartsFn === 'function' ? dataUrlToPartsFn : null;
     var fromChat = Boolean(record.fromChat);
-    var renderMode = record.renderMode === 'image' ? 'image' : 'vector';
+    var renderMode = record.renderMode === 'image' ? 'image' : (record.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector');
     var refUrl = String(record.referenceImage || record.thumbnail || '');
 
     var originalImage = null;
@@ -260,6 +262,8 @@
       savedInLibrary: true,
       fromChat: fromChat,
       renderMode: renderMode,
+      subjectFocus: String(record.subjectFocus || ''),
+      photoPlan: record.photoPlan ? cloneValue(record.photoPlan) : null,
       subject: String(record.subject || 'Mon dessin'),
       subjectCategory: String(record.subjectCategory || 'Dessin'),
       proportionTip: String(record.proportionTip || ''),
