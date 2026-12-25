@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <header class="app-header">
@@ -81,6 +81,14 @@
         </div>
 
         <div class="settings-grid">
+          <div>
+            <span class="panel-label">Mode de dessin</span>
+            <div id="render-mode-group" class="segmented" role="group" aria-label="Mode de dessin">
+              <button type="button" class="seg-btn is-active" data-mode="vector">Vectoriel IA (Gratuit)</button>
+              <button type="button" class="seg-btn" data-mode="image">Image HD (Payant)</button>
+            </div>
+          </div>
+
           <div>
             <span class="panel-label">Nombre d’étapes</span>
             <div id="steps-count-group" class="segmented" role="group" aria-label="Nombre d’étapes">
@@ -356,8 +364,8 @@
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="demos.js?v=3"></script>
-  <script src="ai-providers.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="demos.js?v=4"></script>
+  <script src="ai-providers.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

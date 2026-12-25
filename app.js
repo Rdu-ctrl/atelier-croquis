@@ -24,6 +24,7 @@
         gemini: window.CroquisAI.PROVIDERS.gemini.defaultImageModel,
         openai: window.CroquisAI.PROVIDERS.openai.defaultImageModel
       },
+      renderMode: 'vector',
       numSteps: 5,
       difficulty: 'beginner',
       highlightColor: 'red'
@@ -50,6 +51,7 @@
           gemini: (saved.imageModels && saved.imageModels.gemini) || base.imageModels.gemini,
           openai: (saved.imageModels && saved.imageModels.openai) || base.imageModels.openai
         },
+        renderMode: saved.renderMode === 'image' ? 'image' : 'vector',
         numSteps: [4, 5, 6, 8].indexOf(Number(saved.numSteps)) !== -1 ? Number(saved.numSteps) : 5,
         difficulty: saved.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
         highlightColor: saved.highlightColor === 'blue' ? 'blue' : 'red'
@@ -101,6 +103,7 @@
     changePhotoBtn: document.getElementById('change-photo-btn'),
     clearPhotoBtn: document.getElementById('clear-photo-btn'),
 
+    renderModeGroup: document.getElementById('render-mode-group'),
     stepsCountGroup: document.getElementById('steps-count-group'),
     difficultyGroup: document.getElementById('difficulty-group'),
     highlightGroup: document.getElementById('highlight-group'),
@@ -234,6 +237,11 @@
   }
 
   function syncSettingsUI() {
+    if (el.renderModeGroup) {
+      Array.prototype.forEach.call(el.renderModeGroup.querySelectorAll('.seg-btn'), function (b) {
+        b.classList.toggle('is-active', b.dataset.mode === state.settings.renderMode);
+      });
+    }
     Array.prototype.forEach.call(el.stepsCountGroup.querySelectorAll('.seg-btn'), function (b) {
       b.classList.toggle('is-active', Number(b.dataset.steps) === state.settings.numSteps);
     });
@@ -657,6 +665,7 @@
       state.tutorial = {
         id: 'ai_' + Date.now(),
         isDemo: false,
+        renderMode: state.settings.renderMode,
         subject: plan.subject,
         subjectCategory: plan.subjectCategory,
         proportionTip: plan.proportionTip,
@@ -669,6 +678,7 @@
         highlightColor: highlightColor,
         difficulty: difficulty,
         provider: provider,
+        visionModel: visionModel,
         imageModel: imageModel,
         steps: plan.steps.map(function (s, idx) {
           return Object.assign({}, s, { loading: idx === 0 });
@@ -677,56 +687,119 @@
       state.currentStepIndex = 0;
       renderAll();
 
-      var previousImage = null;
       var total = state.tutorial.steps.length;
+      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
+      var fellBackFromImageQuota = false;
 
-      for (var i = 0; i < total; i++) {
-        var step = state.tutorial.steps[i];
-        step.loading = true;
-        state.currentStepIndex = i;
+      if (activeMode === 'image') {
+        var previousImage = null;
+        for (var i = 0; i < total; i++) {
+          var step = state.tutorial.steps[i];
+          step.loading = true;
+          state.currentStepIndex = i;
+          renderStepStrip();
+          renderCurrentStep();
+
+          var pct = 18 + (i / total) * 80;
+          setProgress(
+            pct,
+            'Phase 2/2 : Dessin HD de l’étape ' + (i + 1) + ' / ' + total,
+            step.title
+          );
+
+          try {
+            var imgResult = await window.CroquisAI.generateStepImage({
+              provider: provider,
+              apiKey: apiKey,
+              imageModel: imageModel,
+              originalImage: state.tutorial.originalImage,
+              previousStepImage: previousImage,
+              stepPlan: step,
+              stepIndex: i,
+              totalSteps: total,
+              highlightColor: highlightColor,
+              difficulty: difficulty,
+              signal: controller.signal,
+              onStatus: function (msg) {
+                setProgress(pct, 'Phase 2/2 : Dessin HD de l’étape ' + (i + 1) + ' / ' + total, msg);
+              }
+            });
+
+            step.loading = false;
+            step.imageUrl = imgResult.dataUrl;
+            step.imageBase64 = imgResult.base64;
+            step.imageMimeType = imgResult.mimeType;
+
+            previousImage = imgResult.base64
+              ? { base64: imgResult.base64, mimeType: imgResult.mimeType || 'image/png' }
+              : null;
+
+            renderStepStrip();
+            renderCurrentStep();
+            if (state.viewMode === 'sheet') renderSheetView();
+          } catch (imgErr) {
+            if (i === 0 && window.CroquisAI.isFreeTierImageQuotaError(imgErr && imgErr.message)) {
+              fellBackFromImageQuota = true;
+              activeMode = 'vector';
+              state.tutorial.renderMode = 'vector';
+              step.loading = false;
+              break;
+            }
+            throw imgErr;
+          }
+        }
+      }
+
+      if (activeMode === 'vector') {
+        state.tutorial.steps.forEach(function (s) { s.loading = true; });
         renderStepStrip();
         renderCurrentStep();
-
-        var pct = 18 + (i / total) * 80;
         setProgress(
-          pct,
-          'Phase 2/2 : Dessin de l’étape ' + (i + 1) + ' / ' + total,
-          step.title
+          45,
+          'Phase 2/2 : Dessin vectoriel IA…',
+          fellBackFromImageQuota
+            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers le mode Vectoriel IA gratuit…'
+            : 'Création des ' + total + ' calques de dessin progressifs (gratuit).'
         );
 
-        var imgResult = await window.CroquisAI.generateStepImage({
+        var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
           provider: provider,
           apiKey: apiKey,
-          imageModel: imageModel,
+          visionModel: visionModel,
           originalImage: state.tutorial.originalImage,
-          previousStepImage: previousImage,
-          stepPlan: step,
-          stepIndex: i,
-          totalSteps: total,
+          plan: plan,
           highlightColor: highlightColor,
           difficulty: difficulty,
           signal: controller.signal,
           onStatus: function (msg) {
-            setProgress(pct, 'Phase 2/2 : Dessin de l’étape ' + (i + 1) + ' / ' + total, msg);
+            setProgress(55, 'Phase 2/2 : Dessin vectoriel IA…', msg);
           }
         });
 
-        step.loading = false;
-        step.imageUrl = imgResult.dataUrl;
-        step.imageBase64 = imgResult.base64;
-        step.imageMimeType = imgResult.mimeType;
-
-        previousImage = imgResult.base64
-          ? { base64: imgResult.base64, mimeType: imgResult.mimeType || 'image/png' }
-          : null;
-
-        renderStepStrip();
-        renderCurrentStep();
-        if (state.viewMode === 'sheet') renderSheetView();
+        state.tutorial.rawLayers = vecResult.rawLayers;
+        state.tutorial.steps.forEach(function (s, idx) {
+          var vImg = vecResult.stepImages[idx];
+          s.loading = false;
+          s.imageUrl = vImg ? vImg.dataUrl : null;
+          s.imageBase64 = null;
+          s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
+        });
       }
 
       setProgress(100, 'Terminé !', 'Votre tutoriel en ' + total + ' étapes est prêt.');
-      setStatus(el.statusBanner, 'success', 'Tutoriel généré avec succès ! Naviguez entre les étapes ou exportez la planche.');
+      if (fellBackFromImageQuota) {
+        setStatus(
+          el.statusBanner,
+          'info',
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre tutoriel a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+        );
+      } else {
+        setStatus(
+          el.statusBanner,
+          'success',
+          'Tutoriel généré en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' ! Naviguez entre les étapes ou exportez la planche.'
+        );
+      }
       state.currentStepIndex = 0;
       renderStepStrip();
       renderCurrentStep();
@@ -760,11 +833,6 @@
 
     var idx = state.currentStepIndex;
     var step = state.tutorial.steps[idx];
-    var prev = idx > 0 ? state.tutorial.steps[idx - 1] : null;
-    var previousImage = prev && prev.imageBase64
-      ? { base64: prev.imageBase64, mimeType: prev.imageMimeType || 'image/png' }
-      : null;
-
     var controller = new AbortController();
     state.abortController = controller;
     setGeneratingUI(true);
@@ -774,29 +842,64 @@
     setStatus(el.statusBanner, '', '');
 
     try {
-      var imgResult = await window.CroquisAI.generateStepImage({
-        provider: state.settings.provider,
-        apiKey: apiKey,
-        imageModel: state.settings.imageModels[state.settings.provider],
-        originalImage: state.tutorial.originalImage,
-        previousStepImage: previousImage,
-        stepPlan: step,
-        stepIndex: idx,
-        totalSteps: state.tutorial.steps.length,
-        highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
-        difficulty: state.tutorial.difficulty || state.settings.difficulty,
-        extraNote: el.regenNote.value,
-        signal: controller.signal,
-        onStatus: function (msg) {
-          el.stageLoaderText.textContent = msg;
-        }
-      });
+      if (state.tutorial.renderMode === 'vector') {
+        el.stageLoaderText.textContent = 'Affinage du dessin vectoriel IA…';
+        var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
+          provider: state.settings.provider,
+          apiKey: apiKey,
+          visionModel: state.settings.visionModels[state.settings.provider],
+          originalImage: state.tutorial.originalImage,
+          plan: {
+            subject: state.tutorial.subject,
+            steps: state.tutorial.steps
+          },
+          highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+          difficulty: state.tutorial.difficulty || state.settings.difficulty,
+          extraNote: el.regenNote.value,
+          signal: controller.signal,
+          onStatus: function (msg) {
+            el.stageLoaderText.textContent = msg;
+          }
+        });
+        state.tutorial.rawLayers = vecResult.rawLayers;
+        state.tutorial.steps.forEach(function (s, i) {
+          var vImg = vecResult.stepImages[i];
+          s.imageUrl = vImg ? vImg.dataUrl : null;
+          s.imageBase64 = null;
+          s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
+        });
+        el.regenNote.value = '';
+        showToast('Dessin vectoriel affiné sur toutes les étapes !');
+      } else {
+        var prev = idx > 0 ? state.tutorial.steps[idx - 1] : null;
+        var previousImage = prev && prev.imageBase64
+          ? { base64: prev.imageBase64, mimeType: prev.imageMimeType || 'image/png' }
+          : null;
 
-      step.imageUrl = imgResult.dataUrl;
-      step.imageBase64 = imgResult.base64;
-      step.imageMimeType = imgResult.mimeType;
-      el.regenNote.value = '';
-      showToast('Étape ' + (idx + 1) + ' régénérée !');
+        var imgResult = await window.CroquisAI.generateStepImage({
+          provider: state.settings.provider,
+          apiKey: apiKey,
+          imageModel: state.settings.imageModels[state.settings.provider],
+          originalImage: state.tutorial.originalImage,
+          previousStepImage: previousImage,
+          stepPlan: step,
+          stepIndex: idx,
+          totalSteps: state.tutorial.steps.length,
+          highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
+          difficulty: state.tutorial.difficulty || state.settings.difficulty,
+          extraNote: el.regenNote.value,
+          signal: controller.signal,
+          onStatus: function (msg) {
+            el.stageLoaderText.textContent = msg;
+          }
+        });
+
+        step.imageUrl = imgResult.dataUrl;
+        step.imageBase64 = imgResult.base64;
+        step.imageMimeType = imgResult.mimeType;
+        el.regenNote.value = '';
+        showToast('Étape ' + (idx + 1) + ' régénérée !');
+      }
     } catch (err) {
       if (err && err.name !== 'AbortError') {
         setStatus(el.statusBanner, 'error', err.message || 'Impossible de régénérer cette étape.');
@@ -1212,6 +1315,15 @@
         syncSettingsUI();
       });
     });
+    if (el.renderModeGroup) {
+      Array.prototype.forEach.call(el.renderModeGroup.querySelectorAll('.seg-btn'), function (btn) {
+        btn.addEventListener('click', function () {
+          state.settings.renderMode = btn.dataset.mode === 'image' ? 'image' : 'vector';
+          saveSettings();
+          syncSettingsUI();
+        });
+      });
+    }
     Array.prototype.forEach.call(el.difficultyGroup.querySelectorAll('.seg-btn'), function (btn) {
       btn.addEventListener('click', function () {
         state.settings.difficulty = btn.dataset.difficulty;

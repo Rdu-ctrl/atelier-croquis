@@ -822,6 +822,365 @@
     throw lastErr || new Error('Échec de génération de l’étape ' + (opts.stepIndex + 1) + '.');
   }
 
+  /* ==================== Mode Vectoriel IA (Gratuit — calques SVG) ==================== */
+
+  function isFreeTierImageQuotaError(message) {
+    var msg = String(message || '');
+    return (
+      /limit\s*:\s*0/i.test(msg) &&
+      (/free_tier/i.test(msg) || /Free Tier/i.test(msg) || /nano-banana|flash-image/i.test(msg))
+    ) || /generate_content_free_tier_requests/i.test(msg);
+  }
+
+  function sanitizeSvgFragment(raw) {
+    if (!raw || typeof raw !== 'string') return '';
+    var cleaned = raw
+      // Retirer blocs dangereux et leurs contenus
+      .replace(/<(script|style|foreignObject|iframe|object|embed|meta|link|title|desc)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+      .replace(/<(script|style|foreignObject|iframe|object|embed|image|use|meta|link|feImage)\b[^>]*\/?>/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      // Si le modèle a renvoyé un <svg> complet, garder uniquement l'intérieur
+      .replace(/<\/?svg\b[^>]*>/gi, '')
+      .replace(/<\/?text\b[^>]*>/gi, '');
+
+    var allowedTags = {
+      path: true,
+      circle: true,
+      ellipse: true,
+      rect: true,
+      line: true,
+      polyline: true,
+      polygon: true,
+      g: true
+    };
+    var allowedAttrs = {
+      d: true,
+      cx: true,
+      cy: true,
+      r: true,
+      rx: true,
+      ry: true,
+      x: true,
+      y: true,
+      x1: true,
+      y1: true,
+      x2: true,
+      y2: true,
+      width: true,
+      height: true,
+      points: true,
+      transform: true,
+      'stroke-dasharray': true,
+      'stroke-width': true,
+      opacity: true,
+      'data-solid': true
+    };
+
+    return cleaned.replace(/<(\/?)([a-zA-Z0-9:-]+)([^>]*)>/g, function (_match, slash, rawTag, rawAttrs) {
+      var tag = String(rawTag || '').toLowerCase();
+      if (!allowedTags[tag]) return '';
+      if (slash) return '</' + tag + '>';
+
+      var selfClosing = /\/\s*$/.test(rawAttrs);
+      var isSolid = false;
+      var keptAttrs = [];
+      var attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+      var m;
+      while ((m = attrRe.exec(rawAttrs)) !== null) {
+        var name = m[1].toLowerCase();
+        var val = m[2] !== undefined ? m[2] : m[3];
+        if (name.indexOf('on') === 0) continue;
+        if (/javascript:|vbscript:|data:|expression\(/i.test(val)) continue;
+        if (!allowedAttrs[name]) continue;
+        if (name === 'data-solid') {
+          if (/^(true|1|yes)$/i.test(val.trim())) isSolid = true;
+          continue;
+        }
+        if (name === 'stroke-width') continue;
+        keptAttrs.push(name + '="' + val.replace(/"/g, '&quot;') + '"');
+      }
+
+      if (tag !== 'g') {
+        if (isSolid) {
+          keptAttrs.push('fill="currentColor"');
+          keptAttrs.push('stroke="none"');
+        } else {
+          keptAttrs.push('fill="none"');
+        }
+      }
+
+      return '<' + tag + (keptAttrs.length ? ' ' + keptAttrs.join(' ') : '') + (selfClosing ? '/>' : '>');
+    }).trim();
+  }
+
+  function composeVectorStepSvg(layers, stepIndex, totalSteps, highlightColor) {
+    var hl = getHighlightMeta(highlightColor);
+    var safeLayers = (layers || []).map(function (layer) {
+      return typeof layer === 'string' ? sanitizeSvgFragment(layer) : sanitizeSvgFragment(layer && layer.svgElements);
+    });
+    var n = Math.max(totalSteps || safeLayers.length, 1);
+    var bodyParts = [];
+
+    if (stepIndex === 0) {
+      // Étape 1 : uniquement les formes géométriques de construction + axes en bleu pointillé
+      bodyParts.push(
+        '<g fill="none" stroke="#2563EB" color="#2563EB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" opacity="0.95">' +
+          (safeLayers[0] || '') +
+        '</g>'
+      );
+    } else if (stepIndex >= n - 1) {
+      // Étape finale : encrage final noir propre, construction (calque 0) effacée
+      var finalContent = safeLayers.slice(1).filter(Boolean).join('');
+      if (!finalContent && safeLayers[0]) {
+        finalContent = safeLayers[0];
+      }
+      bodyParts.push(
+        '<g fill="none" stroke="#111827" color="#111827" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">' +
+          finalContent +
+        '</g>'
+      );
+    } else {
+      // Étapes intermédiaires : construction estompée (étapes 2 et 3), précédents en gris foncé, nouveau calque en couleur vive
+      if (stepIndex <= 2 && safeLayers[0]) {
+        var guideOpacity = stepIndex === 1 ? '0.78' : '0.45';
+        bodyParts.push(
+          '<g fill="none" stroke="#CBD5E1" color="#CBD5E1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" opacity="' + guideOpacity + '">' +
+            safeLayers[0] +
+          '</g>'
+        );
+      }
+      if (stepIndex >= 2) {
+        var prevContent = safeLayers.slice(1, stepIndex).filter(Boolean).join('');
+        if (prevContent) {
+          bodyParts.push(
+            '<g fill="none" stroke="#4B5563" color="#4B5563" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">' +
+              prevContent +
+            '</g>'
+          );
+        }
+      }
+      var newContent = safeLayers[stepIndex] || '';
+      if (newContent) {
+        bodyParts.push(
+          '<g fill="none" stroke="' + hl.hex + '" color="' + hl.hex + '" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">' +
+            newContent +
+          '</g>'
+        );
+      }
+    }
+
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">' +
+      '<rect width="600" height="600" fill="#FFFFFF"/>' +
+      bodyParts.join('') +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function buildVectorLayersPrompt(plan, difficulty, extraNote) {
+    var stepsDesc = (plan.steps || []).map(function (s, idx) {
+      return (
+        'Étape ' + (idx + 1) + ' (phase="' + s.phase + '", titre="' + s.title + '") : ' +
+        (s.instruction || '') +
+        (s.newElements && s.newElements.length ? ' | Éléments : ' + s.newElements.join(', ') : '')
+      );
+    }).join('\n');
+
+    var styleNote =
+      difficulty === 'intermediate'
+        ? 'Des courbes fluides, précises et bien proportionnées avec des détails propres.'
+        : 'Un style livre d’apprentissage du dessin / bande dessinée claire : formes simples, rondes et faciles à recopier pour un débutant.';
+
+    var lines = [
+      'Tu es un illustrateur vectoriel expert en dessin pédagogique franco-belge.',
+      'À partir de cette photo et du plan ci-dessous, dessine le sujet « ' + (plan.subject || 'Dessin') + ' » en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.',
+      'Style : ' + styleNote,
+      '',
+      'PLAN DES ÉTAPES :',
+      stepsDesc,
+      '',
+      'RÈGLES TECHNIQUES STRICTES :',
+      '1. Système de coordonnées UNIQUE pour tous les calques : viewBox="0 0 600 600".',
+      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires visibles sur la photo.',
+      '3. Utilise UNIQUEMENT ces balises géométriques : <path>, <circle>, <ellipse>, <rect>, <line>, <polyline>, <polygon>.',
+      '4. N’utilise JAMAIS de balises text, image, style, script, defs, ni d’attributs de couleur (stroke/fill). L’application applique automatiquement les couleurs et épaisseurs de chaque calque !',
+      '5. Pour un tout petit élément plein (pupille, bouton rond, nez/truffe noire), ajoute simplement data-solid="true" sur la balise.',
+      '6. Privilégie de belles courbes de Bézier (C, Q) fluides et lisibles.',
+      '7. Alignement pixel-parfait entre les calques :',
+      '   - Calque 1 (construction) : UNIQUEMENT les formes géométriques de base (cercles, ovales, rectangles arrondis) et les axes de symétrie.',
+      '   - Calque 2 (silhouette) : le contour extérieur simplifié épousant exactement les formes du calque 1.',
+      '   - Calques 3 à ' + Math.max(2, plan.steps.length - 1) + ' : UNIQUEMENT les nouveaux traits demandés à cette étape (ne répète pas les traits des calques précédents !).',
+      '   - Calque ' + plan.steps.length + ' (final) : finitions légères optionnelles (ou chaîne vide "" si tout est déjà tracé).',
+      '',
+      'Réponds UNIQUEMENT en JSON valide (sans texte avant ni après) :',
+      '{',
+      '  "layers": [',
+      '    { "stepNumber": 1, "svgElements": "<circle cx=\\"300\\" cy=\\"180\\" r=\\"60\\"/>..." }',
+      '  ]',
+      '}'
+    ];
+
+    if (extraNote && extraNote.trim()) {
+      lines.push('');
+      lines.push('AJUSTEMENT DEMANDÉ PAR L’UTILISATEUR : ' + extraNote.trim());
+    }
+    return lines.join('\n');
+  }
+
+  async function generateVectorDrawingSteps(opts) {
+    var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
+    var apiKey = sanitizeApiKey(opts.apiKey, provider);
+    var visionModel = (opts.visionModel || PROVIDERS[provider].defaultVisionModel).trim();
+    var plan = opts.plan;
+    var highlightColor = opts.highlightColor || 'red';
+    var difficulty = opts.difficulty || 'beginner';
+    var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
+    var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1200;
+
+    if (!plan || !Array.isArray(plan.steps) || !plan.steps.length) {
+      throw new Error('Plan de dessin manquant pour générer les calques vectoriels.');
+    }
+
+    var prompt = buildVectorLayersPrompt(plan, difficulty, opts.extraNote || '');
+    var models = provider === 'gemini'
+      ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
+      : [visionModel];
+
+    var lastErr = null;
+    for (var mIdx = 0; mIdx < models.length; mIdx++) {
+      var model = models[mIdx];
+      var maxAttempts = provider === 'gemini' ? 2 : 1;
+
+      for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+        var res;
+        var data;
+        var textOutput = '';
+
+        if (provider === 'gemini') {
+          var gUrl =
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(model) +
+            ':generateContent?key=' +
+            encodeURIComponent(apiKey);
+          res = await doFetch(
+            gUrl,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                contents: [
+                  {
+                    parts: [
+                      { text: prompt },
+                      {
+                        inline_data: {
+                          mime_type: opts.originalImage.mimeType || 'image/jpeg',
+                          data: opts.originalImage.base64
+                        }
+                      }
+                    ]
+                  }
+                ],
+                generationConfig: {
+                  responseMimeType: 'application/json'
+                }
+              })
+            },
+            provider
+          );
+          data = await safeJson(res);
+          if (!res.ok) {
+            lastErr = new Error(formatApiError(provider, res.status, data, 'Échec du dessin vectoriel IA'));
+            if (isRetryableStatus(res.status)) {
+              if (attempt < maxAttempts) {
+                onStatus('Modèle ' + model + ' surchargé (' + res.status + '), nouvelle tentative…');
+                await sleep(retryDelayMs, opts.signal);
+                continue;
+              }
+              if (mIdx < models.length - 1) {
+                onStatus('Modèle ' + model + ' surchargé (' + res.status + '), bascule vers ' + models[mIdx + 1] + '…');
+                break;
+              }
+            }
+            throw lastErr;
+          }
+          var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+          textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
+        } else {
+          res = await doFetch(
+            'https://api.openai.com/v1/chat/completions',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + apiKey
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                model: model,
+                response_format: { type: 'json_object' },
+                messages: [
+                  {
+                    role: 'user',
+                    content: [
+                      { type: 'text', text: prompt },
+                      {
+                        type: 'image_url',
+                        image_url: {
+                          url: 'data:' + (opts.originalImage.mimeType || 'image/jpeg') + ';base64,' + opts.originalImage.base64
+                        }
+                      }
+                    ]
+                  }
+                ]
+              })
+            },
+            provider
+          );
+          data = await safeJson(res);
+          if (!res.ok) {
+            throw new Error(formatApiError(provider, res.status, data, 'Échec du dessin vectoriel IA'));
+          }
+          var choice = data && data.choices && data.choices[0] && data.choices[0].message;
+          textOutput = (choice && choice.content) || '';
+        }
+
+        var parsed = extractJsonFromText(textOutput);
+        var rawLayers = parsed && Array.isArray(parsed.layers) ? parsed.layers : null;
+        if (!rawLayers || !rawLayers.length) {
+          throw new Error('L’IA n’a pas retourné de calques SVG exploitables.');
+        }
+
+        var totalSteps = plan.steps.length;
+        var orderedLayers = [];
+        for (var i = 0; i < totalSteps; i++) {
+          var matchLayer = rawLayers.find(function (l) { return Number(l.stepNumber) === i + 1; }) || rawLayers[i];
+          orderedLayers.push(matchLayer ? String(matchLayer.svgElements || '') : '');
+        }
+
+        var stepImages = [];
+        for (var j = 0; j < totalSteps; j++) {
+          stepImages.push({
+            dataUrl: composeVectorStepSvg(orderedLayers, j, totalSteps, highlightColor),
+            mimeType: 'image/svg+xml',
+            base64: null
+          });
+        }
+
+        return {
+          modelUsed: model,
+          rawLayers: orderedLayers,
+          stepImages: stepImages
+        };
+      }
+    }
+
+    throw lastErr || new Error('Échec de la génération du dessin vectoriel IA.');
+  }
+
   var api = {
     PROVIDERS: PROVIDERS,
     getHighlightMeta: getHighlightMeta,
@@ -832,6 +1191,9 @@
     sanitizeApiKey: sanitizeApiKey,
     formatApiError: formatApiError,
     wrapNetworkError: wrapNetworkError,
+    isFreeTierImageQuotaError: isFreeTierImageQuotaError,
+    sanitizeSvgFragment: sanitizeSvgFragment,
+    composeVectorStepSvg: composeVectorStepSvg,
     extractGeminiImage: extractGeminiImage,
     extractOpenAIImage: extractOpenAIImage,
     buildPlanPrompt: buildPlanPrompt,
@@ -839,7 +1201,8 @@
     normalizePlan: normalizePlan,
     testApiConnection: testApiConnection,
     planDrawingSteps: planDrawingSteps,
-    generateStepImage: generateStepImage
+    generateStepImage: generateStepImage,
+    generateVectorDrawingSteps: generateVectorDrawingSteps
   };
 
   root.CroquisAI = api;
