@@ -648,7 +648,10 @@
         numSteps: numSteps,
         difficulty: difficulty,
         highlightColor: highlightColor,
-        signal: controller.signal
+        signal: controller.signal,
+        onStatus: function (msg) {
+          setProgress(10, 'Phase 1/2 : Analyse du sujet…', msg);
+        }
       });
 
       state.tutorial = {
@@ -702,7 +705,10 @@
           totalSteps: total,
           highlightColor: highlightColor,
           difficulty: difficulty,
-          signal: controller.signal
+          signal: controller.signal,
+          onStatus: function (msg) {
+            setProgress(pct, 'Phase 2/2 : Dessin de l’étape ' + (i + 1) + ' / ' + total, msg);
+          }
         });
 
         step.loading = false;
@@ -780,7 +786,10 @@
         highlightColor: state.tutorial.highlightColor || state.settings.highlightColor,
         difficulty: state.tutorial.difficulty || state.settings.difficulty,
         extraNote: el.regenNote.value,
-        signal: controller.signal
+        signal: controller.signal,
+        onStatus: function (msg) {
+          el.stageLoaderText.textContent = msg;
+        }
       });
 
       step.imageUrl = imgResult.dataUrl;

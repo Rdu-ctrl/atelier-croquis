@@ -12,16 +12,16 @@
       apiKeyUrl: 'https://aistudio.google.com/apikey',
       apiKeyPlaceholder: 'AIza...',
       visionModels: [
-        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash (Recommandé)' },
-        { id: 'gemini-3.6-flash', label: 'gemini-3.6-flash' },
-        { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (Économique)' }
+        { id: 'gemini-3.6-flash', label: 'gemini-3.6-flash (Recommandé, stable)' },
+        { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (Très rapide)' },
+        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash' }
       ],
       imageModels: [
         { id: 'gemini-nano-banana-2.1', label: 'gemini-nano-banana-2.1 (Recommandé, rapide)' },
         { id: 'gemini-nano-banana-3', label: 'gemini-nano-banana-3 (Haute fidélité)' },
         { id: 'gemini-3.1-flash-image-preview', label: 'gemini-3.1-flash-image-preview' }
       ],
-      defaultVisionModel: 'gemini-3.8-flash',
+      defaultVisionModel: 'gemini-3.6-flash',
       defaultImageModel: 'gemini-nano-banana-2.1'
     },
     openai: {
@@ -521,6 +521,55 @@
     }
   }
 
+  function isRetryableStatus(status) {
+    return status === 500 || status === 502 || status === 503 || status === 504;
+  }
+
+  function sleep(ms, signal) {
+    if (!ms || ms <= 0) {
+      if (signal && signal.aborted) {
+        var ab = new Error('Génération annulée.');
+        ab.name = 'AbortError';
+        return Promise.reject(ab);
+      }
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        cleanup();
+        resolve();
+      }, ms);
+      function onAbort() {
+        clearTimeout(timer);
+        cleanup();
+        var abortErr = new Error('Génération annulée.');
+        abortErr.name = 'AbortError';
+        reject(abortErr);
+      }
+      function cleanup() {
+        if (signal && signal.removeEventListener) {
+          signal.removeEventListener('abort', onAbort);
+        }
+      }
+      if (signal && signal.aborted) {
+        clearTimeout(timer);
+        onAbort();
+        return;
+      }
+      if (signal && signal.addEventListener) {
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+    });
+  }
+
+  function buildModelCandidates(primary, fallbacks) {
+    var list = [primary];
+    (fallbacks || []).forEach(function (m) {
+      if (m && list.indexOf(m) === -1) list.push(m);
+    });
+    return list;
+  }
+
   /* ==================== Phase 1 : Analyse Vision → Plan JSON ==================== */
 
   async function planDrawingSteps(opts) {
@@ -530,94 +579,122 @@
     var difficulty = opts.difficulty || 'beginner';
     var highlightColor = opts.highlightColor || 'red';
     var visionModel = (opts.visionModel || PROVIDERS[provider].defaultVisionModel).trim();
+    var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
+    var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1200;
 
     var prompt = buildPlanPrompt(numSteps, difficulty, highlightColor);
-    var res;
-    var data;
-    var textOutput = '';
+    var models = provider === 'gemini'
+      ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
+      : [visionModel];
 
-    if (provider === 'gemini') {
-      var gUrl =
-        'https://generativelanguage.googleapis.com/v1beta/models/' +
-        encodeURIComponent(visionModel) +
-        ':generateContent?key=' +
-        encodeURIComponent(apiKey);
-      res = await doFetch(
-        gUrl,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          signal: opts.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
+    var lastErr = null;
+    for (var mIdx = 0; mIdx < models.length; mIdx++) {
+      var model = models[mIdx];
+      var maxAttempts = provider === 'gemini' ? 2 : 1;
+
+      for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+        var res;
+        var data;
+        var textOutput = '';
+
+        if (provider === 'gemini') {
+          var gUrl =
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(model) +
+            ':generateContent?key=' +
+            encodeURIComponent(apiKey);
+          res = await doFetch(
+            gUrl,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                contents: [
                   {
-                    inline_data: {
-                      mime_type: opts.mimeType || 'image/jpeg',
-                      data: opts.imageBase64
-                    }
+                    parts: [
+                      { text: prompt },
+                      {
+                        inline_data: {
+                          mime_type: opts.mimeType || 'image/jpeg',
+                          data: opts.imageBase64
+                        }
+                      }
+                    ]
                   }
-                ]
+                ],
+                generationConfig: {
+                  responseMimeType: 'application/json'
+                }
+              })
+            },
+            provider
+          );
+          data = await safeJson(res);
+          if (!res.ok) {
+            lastErr = new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
+            if (isRetryableStatus(res.status)) {
+              if (attempt < maxAttempts) {
+                onStatus('Modèle ' + model + ' surchargé (' + res.status + '), nouvelle tentative…');
+                await sleep(retryDelayMs, opts.signal);
+                continue;
               }
-            ],
-            generationConfig: {
-              responseMimeType: 'application/json'
+              if (mIdx < models.length - 1) {
+                onStatus('Modèle ' + model + ' surchargé (' + res.status + '), bascule vers ' + models[mIdx + 1] + '…');
+                break;
+              }
             }
-          })
-        },
-        provider
-      );
-      data = await safeJson(res);
-      if (!res.ok) {
-        throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
-      }
-      var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-      textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
-    } else {
-      res = await doFetch(
-        'https://api.openai.com/v1/chat/completions',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + apiKey
-          },
-          signal: opts.signal,
-          body: JSON.stringify({
-            model: visionModel,
-            response_format: { type: 'json_object' },
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: prompt },
+            throw lastErr;
+          }
+          var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+          textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
+        } else {
+          res = await doFetch(
+            'https://api.openai.com/v1/chat/completions',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + apiKey
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                model: model,
+                response_format: { type: 'json_object' },
+                messages: [
                   {
-                    type: 'image_url',
-                    image_url: {
-                      url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
-                    }
+                    role: 'user',
+                    content: [
+                      { type: 'text', text: prompt },
+                      {
+                        type: 'image_url',
+                        image_url: {
+                          url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
+                        }
+                      }
+                    ]
                   }
                 ]
-              }
-            ]
-          })
-        },
-        provider
-      );
-      data = await safeJson(res);
-      if (!res.ok) {
-        throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
+              })
+            },
+            provider
+          );
+          data = await safeJson(res);
+          if (!res.ok) {
+            throw new Error(formatApiError(provider, res.status, data, 'Échec de l’analyse du sujet'));
+          }
+          var choice = data && data.choices && data.choices[0] && data.choices[0].message;
+          textOutput = (choice && choice.content) || '';
+        }
+
+        var parsed = extractJsonFromText(textOutput);
+        return normalizePlan(parsed, numSteps);
       }
-      var choice = data && data.choices && data.choices[0] && data.choices[0].message;
-      textOutput = (choice && choice.content) || '';
     }
 
-    var parsed = extractJsonFromText(textOutput);
-    return normalizePlan(parsed, numSteps);
+    throw lastErr || new Error('Échec de l’analyse du sujet.');
   }
 
   /* ==================== Phase 2 : Génération Image-to-Image ==================== */
@@ -626,95 +703,123 @@
     var provider = opts.provider === 'openai' ? 'openai' : 'gemini';
     var apiKey = sanitizeApiKey(opts.apiKey, provider);
     var imageModel = (opts.imageModel || PROVIDERS[provider].defaultImageModel).trim();
+    var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
+    var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1800;
 
     var prompt = buildStepImagePrompt(opts);
     var original = opts.originalImage;
     var previous = opts.previousStepImage || null;
-    var res;
-    var data;
+    var models = provider === 'gemini'
+      ? buildModelCandidates(imageModel, ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image-preview', 'gemini-nano-banana-3'])
+      : [imageModel];
 
-    if (provider === 'gemini') {
-      var parts = [
-        { text: prompt },
-        {
-          inline_data: {
-            mime_type: original.mimeType || 'image/jpeg',
-            data: original.base64
-          }
-        }
-      ];
-      if (previous && previous.base64) {
-        parts.push({
-          inline_data: {
-            mime_type: previous.mimeType || 'image/png',
-            data: previous.base64
-          }
-        });
-      }
-      var gUrl =
-        'https://generativelanguage.googleapis.com/v1beta/models/' +
-        encodeURIComponent(imageModel) +
-        ':generateContent?key=' +
-        encodeURIComponent(apiKey);
-      res = await doFetch(
-        gUrl,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          signal: opts.signal,
-          body: JSON.stringify({
-            contents: [{ parts: parts }],
-            generationConfig: {
-              responseModalities: ['TEXT', 'IMAGE']
+    var lastErr = null;
+    for (var mIdx = 0; mIdx < models.length; mIdx++) {
+      var model = models[mIdx];
+      var maxAttempts = provider === 'gemini' ? 2 : 1;
+
+      for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+        var res;
+        var data;
+
+        if (provider === 'gemini') {
+          var parts = [
+            { text: prompt },
+            {
+              inline_data: {
+                mime_type: original.mimeType || 'image/jpeg',
+                data: original.base64
+              }
             }
-          })
-        },
-        provider
-      );
-      data = await safeJson(res);
-      if (!res.ok) {
-        throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
+          ];
+          if (previous && previous.base64) {
+            parts.push({
+              inline_data: {
+                mime_type: previous.mimeType || 'image/png',
+                data: previous.base64
+              }
+            });
+          }
+          var gUrl =
+            'https://generativelanguage.googleapis.com/v1beta/models/' +
+            encodeURIComponent(model) +
+            ':generateContent?key=' +
+            encodeURIComponent(apiKey);
+          res = await doFetch(
+            gUrl,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                contents: [{ parts: parts }],
+                generationConfig: {
+                  responseModalities: ['TEXT', 'IMAGE']
+                }
+              })
+            },
+            provider
+          );
+          data = await safeJson(res);
+          if (!res.ok) {
+            lastErr = new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
+            if (isRetryableStatus(res.status)) {
+              if (attempt < maxAttempts) {
+                onStatus('Modèle ' + model + ' surchargé (' + res.status + '), nouvelle tentative…');
+                await sleep(retryDelayMs, opts.signal);
+                continue;
+              }
+              if (mIdx < models.length - 1) {
+                onStatus('Modèle ' + model + ' surchargé (' + res.status + '), bascule vers ' + models[mIdx + 1] + '…');
+                break;
+              }
+            }
+            throw lastErr;
+          }
+          return extractGeminiImage(data);
+        }
+
+        // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
+        var formData = new FormData();
+        formData.append('model', model);
+        formData.append('prompt', prompt);
+        formData.append('size', '1024x1024');
+        formData.append(
+          'image[]',
+          base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
+          'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
+        );
+        if (previous && previous.base64) {
+          formData.append(
+            'image[]',
+            base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
+            'previous_step.png'
+          );
+        }
+
+        res = await doFetch(
+          'https://api.openai.com/v1/images/edits',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + apiKey
+            },
+            signal: opts.signal,
+            body: formData
+          },
+          provider
+        );
+        data = await safeJson(res);
+        if (!res.ok) {
+          throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
+        }
+        return extractOpenAIImage(data);
       }
-      return extractGeminiImage(data);
     }
 
-    // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
-    var formData = new FormData();
-    formData.append('model', imageModel);
-    formData.append('prompt', prompt);
-    formData.append('size', '1024x1024');
-    formData.append(
-      'image[]',
-      base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
-      'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
-    );
-    if (previous && previous.base64) {
-      formData.append(
-        'image[]',
-        base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
-        'previous_step.png'
-      );
-    }
-
-    res = await doFetch(
-      'https://api.openai.com/v1/images/edits',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + apiKey
-        },
-        signal: opts.signal,
-        body: formData
-      },
-      provider
-    );
-    data = await safeJson(res);
-    if (!res.ok) {
-      throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
-    }
-    return extractOpenAIImage(data);
+    throw lastErr || new Error('Échec de génération de l’étape ' + (opts.stepIndex + 1) + '.');
   }
 
   var api = {
