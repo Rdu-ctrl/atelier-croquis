@@ -179,7 +179,11 @@
       subjectCategory: String(tutorial.subjectCategory || 'Dessin'),
       proportionTip: String(tutorial.proportionTip || ''),
       fromChat: fromChat,
-      renderMode: tutorial.renderMode === 'image' ? 'image' : (tutorial.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector'),
+      renderMode: tutorial.renderMode === 'image'
+        ? 'image'
+        : (tutorial.renderMode === 'photo-sketch'
+          ? 'photo-sketch'
+          : (tutorial.renderMode === 'python-server' ? 'python-server' : 'vector')),
       subjectFocus: String(tutorial.subjectFocus || ''),
       photoPlan: tutorial.photoPlan ? cloneValue(tutorial.photoPlan) : null,
       highlightColor: tutorial.highlightColor === 'blue' ? 'blue' : 'red',
@@ -201,7 +205,11 @@
     if (!record || typeof record !== 'object') return null;
     var parseDataUrl = typeof dataUrlToPartsFn === 'function' ? dataUrlToPartsFn : null;
     var fromChat = Boolean(record.fromChat);
-    var renderMode = record.renderMode === 'image' ? 'image' : (record.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector');
+    var renderMode = record.renderMode === 'image'
+      ? 'image'
+      : (record.renderMode === 'photo-sketch'
+        ? 'photo-sketch'
+        : (record.renderMode === 'python-server' ? 'python-server' : 'vector'));
     var refUrl = String(record.referenceImage || record.thumbnail || '');
 
     var originalImage = null;

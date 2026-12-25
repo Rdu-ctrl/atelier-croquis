@@ -445,6 +445,7 @@ textarea:focus-visible {
 
 .photo-meta-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -2516,6 +2517,209 @@ body.is-fs-open {
   font-size: 0.78rem;
   color: var(--graphite);
   text-align: center;
+}
+
+/* ==================== Mode Python IA & Sélection (+ / −) ==================== */
+.segmented-modes .seg-btn {
+  padding: 7px 6px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.modal-divider {
+  border: 0;
+  border-top: 1px solid var(--paper-border);
+  margin: 4px 0;
+}
+
+.python-server-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.python-server-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.python-server-head .panel-label {
+  margin-bottom: 0;
+}
+
+.mask-dialog {
+  max-width: 680px;
+}
+
+.mask-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mask-mode-group {
+  display: inline-flex;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+}
+
+.mask-mode-btn {
+  border: 0;
+  background: transparent;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--graphite);
+  cursor: pointer;
+  min-height: 36px;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.mask-mode-btn.is-pos.is-active {
+  background: #16a34a;
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.mask-mode-btn.is-neg.is-active {
+  background: #dc2626;
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.mask-tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mask-workspace {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  min-height: 220px;
+  overflow: hidden;
+}
+
+.mask-stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.mask-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 54vh;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.mask-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mask-pin {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid #fff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease;
+}
+
+.mask-pin:hover,
+.mask-pin:focus-visible {
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.mask-pin.is-pos {
+  background: #16a34a;
+}
+
+.mask-pin.is-neg {
+  background: #dc2626;
+}
+
+.mask-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(250, 246, 240, 0.72);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: auto;
+}
+
+.mask-loading[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 520px) {
+  .segmented-modes .seg-btn {
+    padding: 7px 4px;
+    font-size: 0.74rem;
+  }
+
+  .mask-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mask-mode-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mask-tool-actions {
+    justify-content: space-between;
+  }
+
+  .mask-tool-actions .btn {
+    flex: 1 1 auto;
+  }
 }
 
 /* ==================== Impression de la planche ==================== */

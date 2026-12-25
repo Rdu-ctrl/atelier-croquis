@@ -463,6 +463,7 @@ textarea:focus-visible {
 
 .photo-meta-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -2536,6 +2537,209 @@ body.is-fs-open {
   text-align: center;
 }
 
+/* ==================== Mode Python IA & Sélection (+ / −) ==================== */
+.segmented-modes .seg-btn {
+  padding: 7px 6px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.modal-divider {
+  border: 0;
+  border-top: 1px solid var(--paper-border);
+  margin: 4px 0;
+}
+
+.python-server-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.python-server-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.python-server-head .panel-label {
+  margin-bottom: 0;
+}
+
+.mask-dialog {
+  max-width: 680px;
+}
+
+.mask-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mask-mode-group {
+  display: inline-flex;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+}
+
+.mask-mode-btn {
+  border: 0;
+  background: transparent;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--graphite);
+  cursor: pointer;
+  min-height: 36px;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.mask-mode-btn.is-pos.is-active {
+  background: #16a34a;
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.mask-mode-btn.is-neg.is-active {
+  background: #dc2626;
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.mask-tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mask-workspace {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  min-height: 220px;
+  overflow: hidden;
+}
+
+.mask-stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.mask-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 54vh;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.mask-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mask-pin {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  border: 2.5px solid #fff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease;
+}
+
+.mask-pin:hover,
+.mask-pin:focus-visible {
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.mask-pin.is-pos {
+  background: #16a34a;
+}
+
+.mask-pin.is-neg {
+  background: #dc2626;
+}
+
+.mask-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(250, 246, 240, 0.72);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: auto;
+}
+
+.mask-loading[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 520px) {
+  .segmented-modes .seg-btn {
+    padding: 7px 4px;
+    font-size: 0.74rem;
+  }
+
+  .mask-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mask-mode-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mask-tool-actions {
+    justify-content: space-between;
+  }
+
+  .mask-tool-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
 /* ==================== Impression de la planche ==================== */
 @media print {
   @page {
@@ -2667,6 +2871,7 @@ body.is-fs-open {
               <p id="photo-preview-dims" class="photo-dims">—</p>
               <div class="photo-meta-actions">
                 <button id="crop-photo-btn" type="button" class="btn btn-sm btn-ink">Recadrer</button>
+                <button id="select-subject-btn" type="button" class="btn btn-sm">Isoler (+ / −)</button>
                 <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
                 <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
               </div>
@@ -2725,9 +2930,10 @@ body.is-fs-open {
         <div class="settings-grid">
           <div>
             <span class="panel-label">Mode de dessin</span>
-            <div id="render-mode-group" class="segmented" role="group" aria-label="Mode de dessin">
-              <button type="button" class="seg-btn is-active" data-mode="vector">Mode Gratuit</button>
-              <button type="button" class="seg-btn" data-mode="image">Image HD (Payant)</button>
+            <div id="render-mode-group" class="segmented segmented-modes" role="group" aria-label="Mode de dessin">
+              <button type="button" class="seg-btn is-active" data-mode="vector">Gratuit</button>
+              <button type="button" class="seg-btn" data-mode="python">Python IA</button>
+              <button type="button" class="seg-btn" data-mode="image">Image HD</button>
             </div>
             <p id="render-mode-hint" class="mode-hint"></p>
           </div>
@@ -2767,7 +2973,7 @@ body.is-fs-open {
 
         <div class="generate-area">
           <div id="api-callout" class="api-callout" hidden>
-            <span>Clé API requise pour générer avec l’IA.</span>
+            <span id="api-callout-text">Clé API requise pour générer avec l’IA.</span>
             <button id="callout-api-btn" type="button" class="api-callout-link">Configurer</button>
           </div>
 
@@ -3017,6 +3223,32 @@ body.is-fs-open {
         </div>
 
         <div id="api-test-status" class="status-banner" hidden role="status" aria-live="polite"></div>
+
+        <hr class="modal-divider" />
+
+        <div class="python-server-section">
+          <div class="python-server-head">
+            <span class="panel-label">Serveur Python (Détourage SAM 2 · Gratuit)</span>
+            <span id="python-server-badge" class="lib-source-badge">Optionnel</span>
+          </div>
+          <div class="input-row">
+            <input
+              id="python-server-url"
+              type="url"
+              class="text-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://votre-nom-atelier-croquis-ia.hf.space"
+            />
+            <button id="test-python-server-btn" type="button" class="btn btn-sm">Tester</button>
+          </div>
+          <p class="help-text">
+            Pour le mode <strong>Python IA</strong> (photo → 5 étapes avec touches + / −).
+            Aucune clé Gemini ou OpenAI n’est requise pour ce mode.
+            Hébergeable gratuitement sur <strong>Hugging Face Spaces</strong> (dossier <code>hf-space/</code> du dépôt).
+          </p>
+          <div id="python-server-status" class="status-banner" hidden role="status" aria-live="polite"></div>
+        </div>
       </div>
 
       <div class="modal-footer">
@@ -3124,6 +3356,48 @@ body.is-fs-open {
           <button id="crop-cancel-btn" type="button" class="btn btn-sm btn-ghost">Annuler</button>
           <button id="crop-apply-btn" type="button" class="btn btn-primary btn-sm">Appliquer le recadrage</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modale d'isolation du sujet (+ / −) ==================== -->
+  <div id="mask-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="mask-modal-title">
+    <div class="modal-dialog mask-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="mask-modal-title">Isoler le sujet (+ / −)</h2>
+          <p class="modal-subtitle">Tapez sur le personnage à garder (+) et sur ce qu’il faut retirer (−).</p>
+        </div>
+        <button id="close-mask-btn" type="button" class="modal-close" aria-label="Fermer la sélection">×</button>
+      </div>
+
+      <div class="mask-toolbar">
+        <div class="mask-mode-group" role="group" aria-label="Type de point">
+          <button id="mask-mode-pos" type="button" class="mask-mode-btn is-pos is-active">+ Garder</button>
+          <button id="mask-mode-neg" type="button" class="mask-mode-btn is-neg">− Retirer</button>
+        </div>
+        <div class="mask-tool-actions">
+          <button id="mask-undo-btn" type="button" class="btn btn-sm">Annuler point</button>
+          <button id="mask-clear-btn" type="button" class="btn btn-sm btn-ghost">Effacer</button>
+          <button id="mask-preview-btn" type="button" class="btn btn-sm btn-ink">Aperçu</button>
+        </div>
+      </div>
+
+      <div class="mask-workspace">
+        <div id="mask-stage" class="mask-stage">
+          <img id="mask-img" alt="Image pour sélectionner le sujet" draggable="false" />
+          <div id="mask-pins" class="mask-pins" aria-label="Points de sélection"></div>
+          <div id="mask-loading" class="mask-loading" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Aperçu SAM 2…</span>
+          </div>
+        </div>
+      </div>
+      <p id="mask-status" class="crop-help">Touchez la photo pour placer un point. Touchez un marqueur existant pour le supprimer.</p>
+
+      <div class="modal-footer">
+        <button id="mask-cancel-btn" type="button" class="btn btn-sm btn-ghost">Fermer</button>
+        <button id="mask-apply-btn" type="button" class="btn btn-primary btn-sm">Valider les points</button>
       </div>
     </div>
   </div>
@@ -6283,6 +6557,196 @@ body.is-fs-open {
 
 </script>
   <script>
+/* Atelier Croquis — Client du serveur Python (SAM 2 Hiera Tiny + LineArt ONNX) */
+(function (root) {
+  'use strict';
+
+  function normalizeServerUrl(rawUrl) {
+    var s = String(rawUrl || '').trim();
+    if (!s) {
+      throw new Error('Veuillez saisir l’URL de votre serveur Python (ex. https://votre-nom-atelier-croquis.hf.space).');
+    }
+    if (!/^https?:\/\//i.test(s)) {
+      throw new Error('L’URL du serveur Python doit commencer par https:// ou http://.');
+    }
+    var parsed;
+    try {
+      parsed = new URL(s);
+    } catch (_e) {
+      throw new Error('URL du serveur Python invalide.');
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error('Seuls les protocoles https:// et http:// sont acceptés.');
+    }
+    return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+  }
+
+  function mapNetworkError(err, serverUrl) {
+    if (err && err.name === 'AbortError') return err;
+    var msg = (err && err.message) ? String(err.message) : '';
+    if (
+      msg.indexOf('Failed to fetch') !== -1 ||
+      msg.indexOf('NetworkError') !== -1 ||
+      msg.indexOf('Load failed') !== -1
+    ) {
+      return new Error(
+        'Serveur Python inaccessible (' + serverUrl + '). Vérifiez que l’URL est exacte, que le Space Hugging Face est démarré (réveil ~30 à 60 s après inactivité) et qu’il autorise CORS.'
+      );
+    }
+    return err instanceof Error ? err : new Error(msg || 'Erreur réseau vers le serveur Python.');
+  }
+
+  async function readJsonSafe(resp) {
+    var text = '';
+    try {
+      text = await resp.text();
+    } catch (_e) {
+      return null;
+    }
+    if (!text) return null;
+    try {
+      return JSON.parse(text);
+    } catch (_e) {
+      return { raw: text };
+    }
+  }
+
+  async function testServerConnection(serverUrl, signal) {
+    var base;
+    try {
+      base = normalizeServerUrl(serverUrl);
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+
+    try {
+      var resp = await fetch(base + '/health', {
+        method: 'GET',
+        signal: signal
+      });
+      var data = await readJsonSafe(resp);
+      if (!resp.ok || !data || data.ok === false) {
+        var detail = (data && (data.detail || data.message)) || ('HTTP ' + resp.status);
+        return {
+          ok: false,
+          url: base,
+          message: 'Le serveur a répondu avec une erreur : ' + detail
+        };
+      }
+      var ready = Boolean(data.models_ready);
+      var msg = ready
+        ? 'Serveur Python connecté ! Modèles SAM 2 et LineArt prêts.'
+        : 'Serveur connecté, téléchargement des modèles en cours (~30 s)… Réessayez bientôt.';
+      if (data.models_error) {
+        msg = 'Serveur connecté, mais erreur de chargement des modèles : ' + data.models_error;
+        return { ok: false, url: base, modelsReady: false, message: msg };
+      }
+      return {
+        ok: true,
+        url: base,
+        modelsReady: ready,
+        models: Array.isArray(data.models) ? data.models : [],
+        message: msg
+      };
+    } catch (err) {
+      var mapped = mapNetworkError(err, base);
+      return { ok: false, url: base, message: mapped.message };
+    }
+  }
+
+  async function previewMask(opts) {
+    var base = normalizeServerUrl(opts && opts.serverUrl);
+    var payload = {
+      image_base64: String((opts && opts.imageDataUrl) || ''),
+      positive_points: Array.isArray(opts && opts.positivePoints) ? opts.positivePoints : [],
+      negative_points: Array.isArray(opts && opts.negativePoints) ? opts.negativePoints : []
+    };
+    if (!payload.image_base64) {
+      throw new Error('Aucune image fournie pour l’aperçu du masque.');
+    }
+
+    var resp;
+    try {
+      resp = await fetch(base + '/api/preview-mask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: opts && opts.signal
+      });
+    } catch (err) {
+      throw mapNetworkError(err, base);
+    }
+
+    var data = await readJsonSafe(resp);
+    if (!resp.ok || !data || data.ok === false) {
+      var detail = (data && data.detail) || ('Erreur HTTP ' + resp.status + ' du serveur Python.');
+      throw new Error(detail);
+    }
+    if (!data.preview_overlay_data_url) {
+      throw new Error('Réponse incomplète du serveur Python (aperçu manquant).');
+    }
+    return {
+      previewUrl: data.preview_overlay_data_url,
+      maskAreaPct: Number(data.mask_area_pct) || 0,
+      iou: Number(data.iou) || 0,
+      cachedEmbedding: Boolean(data.cached_embedding),
+      elapsedMs: Number(data.elapsed_ms) || 0
+    };
+  }
+
+  async function generateSteps(opts) {
+    var base = normalizeServerUrl(opts && opts.serverUrl);
+    var payload = {
+      image_base64: String((opts && opts.imageDataUrl) || ''),
+      positive_points: Array.isArray(opts && opts.positivePoints) ? opts.positivePoints : [],
+      negative_points: Array.isArray(opts && opts.negativePoints) ? opts.negativePoints : [],
+      num_steps: Number((opts && opts.numSteps) || 5),
+      highlight_color: (opts && opts.highlightColor) === 'blue' ? 'blue' : 'red',
+      difficulty: (opts && opts.difficulty) === 'intermediate' ? 'intermediate' : 'beginner',
+      subject_focus: String((opts && opts.subjectFocus) || '')
+    };
+    if (!payload.image_base64) {
+      throw new Error('Aucune photo à traiter pour le serveur Python.');
+    }
+
+    var resp;
+    try {
+      resp = await fetch(base + '/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: opts && opts.signal
+      });
+    } catch (err) {
+      throw mapNetworkError(err, base);
+    }
+
+    var data = await readJsonSafe(resp);
+    if (!resp.ok || !data || data.ok === false) {
+      var detail = (data && data.detail) || ('Erreur HTTP ' + resp.status + ' du serveur Python.');
+      throw new Error(detail);
+    }
+    if (!Array.isArray(data.steps) || !data.steps.length) {
+      throw new Error('Le serveur Python n’a renvoyé aucune étape.');
+    }
+    return data;
+  }
+
+  var api = {
+    normalizeServerUrl: normalizeServerUrl,
+    testServerConnection: testServerConnection,
+    previewMask: previewMask,
+    generateSteps: generateSteps
+  };
+
+  root.CroquisPythonServer = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
 /* Atelier Croquis — Bibliothèque / Historique local (IndexedDB + fallback) */
 (function (root) {
   'use strict';
@@ -6464,7 +6928,11 @@ body.is-fs-open {
       subjectCategory: String(tutorial.subjectCategory || 'Dessin'),
       proportionTip: String(tutorial.proportionTip || ''),
       fromChat: fromChat,
-      renderMode: tutorial.renderMode === 'image' ? 'image' : (tutorial.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector'),
+      renderMode: tutorial.renderMode === 'image'
+        ? 'image'
+        : (tutorial.renderMode === 'photo-sketch'
+          ? 'photo-sketch'
+          : (tutorial.renderMode === 'python-server' ? 'python-server' : 'vector')),
       subjectFocus: String(tutorial.subjectFocus || ''),
       photoPlan: tutorial.photoPlan ? cloneValue(tutorial.photoPlan) : null,
       highlightColor: tutorial.highlightColor === 'blue' ? 'blue' : 'red',
@@ -6486,7 +6954,11 @@ body.is-fs-open {
     if (!record || typeof record !== 'object') return null;
     var parseDataUrl = typeof dataUrlToPartsFn === 'function' ? dataUrlToPartsFn : null;
     var fromChat = Boolean(record.fromChat);
-    var renderMode = record.renderMode === 'image' ? 'image' : (record.renderMode === 'photo-sketch' ? 'photo-sketch' : 'vector');
+    var renderMode = record.renderMode === 'image'
+      ? 'image'
+      : (record.renderMode === 'photo-sketch'
+        ? 'photo-sketch'
+        : (record.renderMode === 'python-server' ? 'python-server' : 'vector'));
     var refUrl = String(record.referenceImage || record.thumbnail || '');
 
     var originalImage = null;
@@ -6787,7 +7259,8 @@ body.is-fs-open {
         gemini: window.CroquisAI.PROVIDERS.gemini.defaultImageModel,
         openai: window.CroquisAI.PROVIDERS.openai.defaultImageModel
       },
-      renderMode: 'vector',
+      renderMode: 'vector', // 'vector' | 'python' | 'image'
+      pythonServerUrl: '',
       numSteps: 5,
       difficulty: 'beginner',
       highlightColor: 'red'
@@ -6814,7 +7287,8 @@ body.is-fs-open {
           gemini: (saved.imageModels && saved.imageModels.gemini) || base.imageModels.gemini,
           openai: (saved.imageModels && saved.imageModels.openai) || base.imageModels.openai
         },
-        renderMode: saved.renderMode === 'image' ? 'image' : 'vector',
+        renderMode: saved.renderMode === 'image' ? 'image' : (saved.renderMode === 'python' ? 'python' : 'vector'),
+        pythonServerUrl: String(saved.pythonServerUrl || '').trim(),
         numSteps: [4, 5, 6, 8].indexOf(Number(saved.numSteps)) !== -1 ? Number(saved.numSteps) : 5,
         difficulty: saved.difficulty === 'intermediate' ? 'intermediate' : 'beginner',
         highlightColor: saved.highlightColor === 'blue' ? 'blue' : 'red'
@@ -6856,7 +7330,13 @@ body.is-fs-open {
     clearLibraryArmed: false,
     rawUploadedImage: null, // { dataUrl, width, height, name }
     cropRect: { x: 0, y: 0, w: 1, h: 1 },
-    cropDrag: null
+    cropDrag: null,
+    maskPoints: { pos: [], neg: [] },
+    maskHistory: [], // [{ kind: 'pos' | 'neg', idx: number }]
+    maskMode: 'pos', // 'pos' | 'neg'
+    maskPreviewUrl: null,
+    maskPreviewController: null,
+    maskPreviewTimer: null
   };
 
   /* ==================== Références DOM ==================== */
@@ -6897,6 +7377,7 @@ body.is-fs-open {
 
     photoFocusInput: document.getElementById('photo-focus-input'),
     cropPhotoBtn: document.getElementById('crop-photo-btn'),
+    selectSubjectBtn: document.getElementById('select-subject-btn'),
     renderModeHint: document.getElementById('render-mode-hint'),
 
     chatResetBtn: document.getElementById('chat-reset-btn'),
@@ -6923,6 +7404,7 @@ body.is-fs-open {
     highlightGroup: document.getElementById('highlight-group'),
 
     apiCallout: document.getElementById('api-callout'),
+    apiCalloutText: document.getElementById('api-callout-text'),
     calloutApiBtn: document.getElementById('callout-api-btn'),
     generateBtn: document.getElementById('generate-btn'),
     cancelBtn: document.getElementById('cancel-btn'),
@@ -6996,9 +7478,28 @@ body.is-fs-open {
     imageCustomWrap: document.getElementById('image-custom-wrap'),
     imageModelCustom: document.getElementById('image-model-custom'),
     apiTestStatus: document.getElementById('api-test-status'),
+    pythonServerUrl: document.getElementById('python-server-url'),
+    pythonServerBadge: document.getElementById('python-server-badge'),
+    testPythonServerBtn: document.getElementById('test-python-server-btn'),
+    pythonServerStatus: document.getElementById('python-server-status'),
     clearApiBtn: document.getElementById('clear-api-btn'),
     testApiBtn: document.getElementById('test-api-btn'),
     saveApiBtn: document.getElementById('save-api-btn'),
+
+    maskModal: document.getElementById('mask-modal'),
+    closeMaskBtn: document.getElementById('close-mask-btn'),
+    maskModePos: document.getElementById('mask-mode-pos'),
+    maskModeNeg: document.getElementById('mask-mode-neg'),
+    maskUndoBtn: document.getElementById('mask-undo-btn'),
+    maskClearBtn: document.getElementById('mask-clear-btn'),
+    maskPreviewBtn: document.getElementById('mask-preview-btn'),
+    maskStage: document.getElementById('mask-stage'),
+    maskImg: document.getElementById('mask-img'),
+    maskPins: document.getElementById('mask-pins'),
+    maskLoading: document.getElementById('mask-loading'),
+    maskStatus: document.getElementById('mask-status'),
+    maskCancelBtn: document.getElementById('mask-cancel-btn'),
+    maskApplyBtn: document.getElementById('mask-apply-btn'),
 
     fullscreenModal: document.getElementById('fullscreen-modal'),
     fsTitle: document.getElementById('fs-title'),
@@ -7061,12 +7562,39 @@ body.is-fs-open {
     return (state.settings.keys[state.settings.provider] || '').trim();
   }
 
+  function hasPythonServer() {
+    return Boolean((state.settings.pythonServerUrl || '').trim());
+  }
+
   function updateApiBadge() {
     var providerMeta = window.CroquisAI.PROVIDERS[state.settings.provider];
     var hasKey = Boolean(getActiveApiKey());
-    el.apiDot.classList.toggle('is-ready', hasKey);
-    el.apiBtnLabel.textContent = hasKey ? providerMeta.shortLabel + ' connecté' : 'Configurer l’API';
-    el.apiCallout.hidden = hasKey;
+    var hasPy = hasPythonServer();
+    var ready = hasKey || hasPy;
+    el.apiDot.classList.toggle('is-ready', ready);
+
+    if (hasKey && hasPy) {
+      el.apiBtnLabel.textContent = providerMeta.shortLabel + ' + Python';
+    } else if (hasPy) {
+      el.apiBtnLabel.textContent = 'Python prêt';
+    } else if (hasKey) {
+      el.apiBtnLabel.textContent = providerMeta.shortLabel + ' connecté';
+    } else {
+      el.apiBtnLabel.textContent = 'Configurer l’API';
+    }
+
+    var isPythonPhoto = state.sourceTab === 'photo' && state.settings.renderMode === 'python';
+    if (isPythonPhoto) {
+      el.apiCallout.hidden = hasPy;
+      if (el.apiCalloutText) {
+        el.apiCalloutText.textContent = 'URL du serveur Python requise pour le mode Python IA.';
+      }
+    } else {
+      el.apiCallout.hidden = hasKey;
+      if (el.apiCalloutText) {
+        el.apiCalloutText.textContent = 'Clé API requise pour générer avec l’IA.';
+      }
+    }
   }
 
   function syncSettingsUI() {
@@ -7086,16 +7614,21 @@ body.is-fs-open {
     });
     updateRenderModeHint();
     updateApiBadge();
+    updateSelectSubjectBtnLabel();
   }
 
   function updateRenderModeHint() {
     if (!el.renderModeHint) return;
     if (state.settings.renderMode === 'image') {
       el.renderModeHint.textContent = 'Image HD : dessin redessiné par l’IA à chaque étape (compte API payant requis).';
+    } else if (state.settings.renderMode === 'python') {
+      el.renderModeHint.textContent = state.sourceTab === 'chat'
+        ? 'Chat IA : utilise les modèles d’atelier ou votre clé Gemini/OpenAI. Le serveur Python concerne l’onglet Photo.'
+        : 'Python IA (SAM 2 + LineArt) : détourage précis par touches + / − et traits propres via votre serveur Hugging Face Spaces.';
     } else if (state.sourceTab === 'chat') {
-      el.renderModeHint.textContent = 'Mode Gratuit : modèles d’atelier prêts (renard, dragon, fusée, château, chat, gaulois) ou croquis IA pour tout autre sujet.';
+      el.renderModeHint.textContent = 'Gratuit : modèles d’atelier prêts (renard, dragon, fusée, château, chat, gaulois) ou croquis IA pour tout autre sujet.';
     } else {
-      el.renderModeHint.textContent = 'Mode Gratuit : traits réels extraits de votre photo + guides géométriques alignés par Gemini.';
+      el.renderModeHint.textContent = 'Gratuit : traits réels extraits dans le navigateur + guides géométriques alignés par Gemini.';
     }
   }
 
@@ -7179,12 +7712,13 @@ body.is-fs-open {
           height: imgInfo.height,
           name: state.rawUploadedImage.name
         };
+        resetMaskSelection();
         el.dropZone.hidden = true;
         el.photoPreview.hidden = false;
         el.photoPreviewImg.src = imgInfo.dataUrl;
         el.photoPreviewName.textContent = state.uploadedImage.name;
         el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Prête';
-        showToast('Photo chargée ! Utilisez « Recadrer » pour isoler un seul personnage.');
+        showToast('Photo chargée ! Utilisez « Isoler (+ / −) » ou « Recadrer » pour cibler un seul personnage.');
       })
       .catch(function (err) {
         setStatus(el.statusBanner, 'error', err.message || 'Impossible de préparer cette image.');
@@ -7195,6 +7729,7 @@ body.is-fs-open {
     state.uploadedImage = null;
     state.rawUploadedImage = null;
     state.cropRect = { x: 0, y: 0, w: 1, h: 1 };
+    resetMaskSelection();
     el.fileInput.value = '';
     el.cameraInput.value = '';
     el.photoPreview.hidden = true;
@@ -7240,6 +7775,7 @@ body.is-fs-open {
           height: imgInfo.height,
           name: state.rawUploadedImage.name
         };
+        resetMaskSelection();
         el.photoPreviewImg.src = imgInfo.dataUrl;
         el.photoPreviewDims.textContent = imgInfo.width + ' × ' + imgInfo.height + ' px · Recadrée';
         closeCropModal();
@@ -7251,6 +7787,166 @@ body.is-fs-open {
       .finally(function () {
         el.cropApplyBtn.disabled = false;
       });
+  }
+
+  /* ==================== Isolation du sujet (+ / −) ==================== */
+  function updateSelectSubjectBtnLabel() {
+    if (!el.selectSubjectBtn) return;
+    var pCount = state.maskPoints.pos.length;
+    var nCount = state.maskPoints.neg.length;
+    if (pCount + nCount === 0) {
+      el.selectSubjectBtn.textContent = 'Isoler (+ / −)';
+    } else {
+      el.selectSubjectBtn.textContent = 'Isoler (' + pCount + '+ / ' + nCount + '−)';
+    }
+  }
+
+  function abortMaskPreview() {
+    if (state.maskPreviewTimer) {
+      clearTimeout(state.maskPreviewTimer);
+      state.maskPreviewTimer = null;
+    }
+    if (state.maskPreviewController) {
+      try { state.maskPreviewController.abort(); } catch (_e) {}
+      state.maskPreviewController = null;
+    }
+    if (el.maskLoading) el.maskLoading.hidden = true;
+  }
+
+  function resetMaskSelection() {
+    abortMaskPreview();
+    state.maskPoints = { pos: [], neg: [] };
+    state.maskHistory = [];
+    state.maskPreviewUrl = null;
+    updateSelectSubjectBtnLabel();
+  }
+
+  function setMaskMode(mode) {
+    state.maskMode = mode === 'neg' ? 'neg' : 'pos';
+    if (el.maskModePos) el.maskModePos.classList.toggle('is-active', state.maskMode === 'pos');
+    if (el.maskModeNeg) el.maskModeNeg.classList.toggle('is-active', state.maskMode === 'neg');
+  }
+
+  function updateMaskStatus(extra) {
+    if (!el.maskStatus) return;
+    var p = state.maskPoints.pos.length;
+    var n = state.maskPoints.neg.length;
+    var summary = p + ' point' + (p > 1 ? 's' : '') + ' (+) · ' + n + ' point' + (n > 1 ? 's' : '') + ' (−)';
+    if (extra) {
+      el.maskStatus.textContent = summary + ' — ' + extra;
+    } else if (!hasPythonServer()) {
+      el.maskStatus.textContent = summary + ' — Ajoutez l’URL de votre serveur Python (Configurer l’API) pour voir l’aperçu SAM 2 en direct.';
+    } else if (p + n === 0) {
+      el.maskStatus.textContent = 'Touchez la photo pour placer un point (+ à garder, − à retirer).';
+    } else {
+      el.maskStatus.textContent = summary + ' — Touchez un marqueur existant pour le supprimer.';
+    }
+  }
+
+  function renderMaskPins() {
+    if (!el.maskPins) return;
+    el.maskPins.innerHTML = '';
+
+    function appendPin(kind, pt, idx) {
+      var pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'mask-pin ' + (kind === 'pos' ? 'is-pos' : 'is-neg');
+      pin.style.left = (pt[0] * 100) + '%';
+      pin.style.top = (pt[1] * 100) + '%';
+      pin.textContent = kind === 'pos' ? '+' : '−';
+      pin.title = kind === 'pos' ? 'Retirer ce point (+)' : 'Retirer ce point (−)';
+      pin.setAttribute('aria-label', pin.title);
+      pin.addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.maskPoints[kind].splice(idx, 1);
+        state.maskHistory = state.maskHistory.filter(function (h) {
+          return !(h.kind === kind && h.idx === idx);
+        }).map(function (h) {
+          return (h.kind === kind && h.idx > idx) ? { kind: h.kind, idx: h.idx - 1 } : h;
+        });
+        updateSelectSubjectBtnLabel();
+        renderMaskPins();
+        if (state.maskPoints.pos.length + state.maskPoints.neg.length === 0) {
+          abortMaskPreview();
+          state.maskPreviewUrl = null;
+          if (state.uploadedImage && el.maskImg) el.maskImg.src = state.uploadedImage.dataUrl;
+          updateMaskStatus('');
+        } else {
+          scheduleMaskPreview(120);
+        }
+      });
+      el.maskPins.appendChild(pin);
+    }
+
+    state.maskPoints.pos.forEach(function (pt, i) { appendPin('pos', pt, i); });
+    state.maskPoints.neg.forEach(function (pt, i) { appendPin('neg', pt, i); });
+  }
+
+  function scheduleMaskPreview(delayMs) {
+    if (!hasPythonServer() || !state.uploadedImage) return;
+    if (state.maskPoints.pos.length + state.maskPoints.neg.length === 0) return;
+    if (state.maskPreviewTimer) clearTimeout(state.maskPreviewTimer);
+    state.maskPreviewTimer = setTimeout(function () {
+      state.maskPreviewTimer = null;
+      requestMaskPreview();
+    }, typeof delayMs === 'number' ? delayMs : 160);
+  }
+
+  async function requestMaskPreview() {
+    if (!state.uploadedImage || !window.CroquisPythonServer) return;
+    if (!hasPythonServer()) {
+      updateMaskStatus('Configurez d’abord l’URL du serveur Python dans « Configurer l’API ».');
+      return;
+    }
+    abortMaskPreview();
+    var controller = new AbortController();
+    state.maskPreviewController = controller;
+    if (el.maskLoading) el.maskLoading.hidden = false;
+    updateMaskStatus('Calcul de l’aperçu SAM 2…');
+
+    try {
+      var res = await window.CroquisPythonServer.previewMask({
+        serverUrl: state.settings.pythonServerUrl,
+        imageDataUrl: state.uploadedImage.dataUrl,
+        positivePoints: state.maskPoints.pos,
+        negativePoints: state.maskPoints.neg,
+        signal: controller.signal
+      });
+      if (state.maskPreviewController !== controller) return;
+      state.maskPreviewUrl = res.previewUrl;
+      if (el.maskImg) el.maskImg.src = res.previewUrl;
+      var sec = (res.elapsedMs / 1000).toFixed(res.elapsedMs < 1000 ? 2 : 1).replace('.', ',');
+      updateMaskStatus(
+        'Aperçu prêt (' + res.maskAreaPct + ' % de la photo · ' + sec + ' s' + (res.cachedEmbedding ? ', cache rapide' : '') + ').'
+      );
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      updateMaskStatus('Erreur aperçu : ' + (err && err.message ? err.message : 'inconnue'));
+    } finally {
+      if (state.maskPreviewController === controller) {
+        state.maskPreviewController = null;
+        if (el.maskLoading) el.maskLoading.hidden = true;
+      }
+    }
+  }
+
+  function openMaskModal() {
+    if (!state.uploadedImage || !el.maskModal) return;
+    el.maskImg.src = state.maskPreviewUrl || state.uploadedImage.dataUrl;
+    setMaskMode(state.maskMode);
+    renderMaskPins();
+    updateMaskStatus('');
+    el.maskModal.hidden = false;
+    if (hasPythonServer() && state.maskPoints.pos.length + state.maskPoints.neg.length > 0 && !state.maskPreviewUrl) {
+      requestMaskPreview();
+    }
+  }
+
+  function closeMaskModal() {
+    if (!el.maskModal) return;
+    abortMaskPreview();
+    el.maskModal.hidden = true;
+    updateSelectSubjectBtnLabel();
   }
 
   /* ==================== Rendu de l'atelier ==================== */
@@ -7408,8 +8104,8 @@ body.is-fs-open {
       el.stageLoader.hidden = true;
     }
 
-    // Régénération (uniquement hors démo)
-    el.regenBox.hidden = Boolean(state.tutorial.isDemo);
+    // Régénération (uniquement hors démo et hors serveur Python déterministe)
+    el.regenBox.hidden = Boolean(state.tutorial.isDemo || state.tutorial.renderMode === 'python-server');
     el.regenStepBtn.disabled = state.isGenerating || !step.imageUrl;
 
     renderLegend(step);
@@ -7796,7 +8492,11 @@ body.is-fs-open {
           m.className = 'lib-card-meta';
           m.textContent =
             ((item.steps && item.steps.length) || 0) + ' étapes · ' +
-            (item.renderMode === 'image' ? 'Image HD' : (item.renderMode === 'photo-sketch' ? 'Traits photo' : 'Vectoriel')) + ' · ' +
+            (item.renderMode === 'image'
+              ? 'Image HD'
+              : (item.renderMode === 'python-server'
+                ? 'Serveur Python'
+                : (item.renderMode === 'photo-sketch' ? 'Traits photo' : 'Vectoriel'))) + ' · ' +
             fmtDate(item.updatedAt);
           body.appendChild(h);
           body.appendChild(m);
@@ -8299,6 +8999,107 @@ body.is-fs-open {
       el.dropZone.focus();
       return;
     }
+
+    var numSteps = state.settings.numSteps;
+    var difficulty = state.settings.difficulty;
+    var highlightColor = state.settings.highlightColor;
+    var subjectFocus = el.photoFocusInput ? el.photoFocusInput.value.trim() : '';
+
+    // Mode Serveur Python (SAM 2 + LineArt ONNX) : aucune clé Gemini/OpenAI requise
+    if (state.settings.renderMode === 'python') {
+      var pyUrl = (state.settings.pythonServerUrl || '').trim();
+      if (!pyUrl) {
+        openApiModal();
+        setStatus(
+          el.pythonServerStatus,
+          'info',
+          'Saisissez l’URL de votre serveur Hugging Face Spaces pour utiliser le mode Python IA.'
+        );
+        if (el.pythonServerUrl) el.pythonServerUrl.focus();
+        return;
+      }
+
+      var pyController = new AbortController();
+      state.abortController = pyController;
+      setGeneratingUI(true);
+      setStatus(el.statusBanner, '', '');
+      setProgress(
+        18,
+        'Serveur Python IA : détourage SAM 2…',
+        (state.maskPoints.pos.length + state.maskPoints.neg.length) > 0
+          ? 'Application de vos ' + state.maskPoints.pos.length + ' point(s) (+) et ' + state.maskPoints.neg.length + ' point(s) (−)…'
+          : 'Détourage automatique du sujet central (astuce : utilisez « Isoler (+ / −) » pour être très précis).'
+      );
+
+      try {
+        var pyRes = await window.CroquisPythonServer.generateSteps({
+          serverUrl: pyUrl,
+          imageDataUrl: state.uploadedImage.dataUrl,
+          positivePoints: state.maskPoints.pos,
+          negativePoints: state.maskPoints.neg,
+          numSteps: numSteps,
+          highlightColor: highlightColor,
+          difficulty: difficulty,
+          subjectFocus: subjectFocus,
+          signal: pyController.signal
+        });
+
+        setProgress(88, 'Mise en forme des étapes…', 'Enregistrement dans votre bibliothèque…');
+        state.tutorial = {
+          id: 'py_' + Date.now(),
+          isDemo: false,
+          renderMode: 'python-server',
+          subjectFocus: subjectFocus,
+          subject: pyRes.subject || subjectFocus || 'Mon sujet photo',
+          subjectCategory: pyRes.subjectCategory || 'Photo détourée (SAM 2)',
+          proportionTip: pyRes.proportionTip || '',
+          referenceImage: pyRes.referenceImage || state.uploadedImage.dataUrl,
+          originalImage: {
+            base64: state.uploadedImage.base64,
+            mimeType: state.uploadedImage.mimeType,
+            dataUrl: state.uploadedImage.dataUrl
+          },
+          highlightColor: highlightColor,
+          difficulty: difficulty,
+          provider: 'python-server',
+          visionModel: 'sam2-hiera-tiny',
+          imageModel: 'informative-drawings-lineart',
+          steps: pyRes.steps.map(function (s, idx) {
+            return Object.assign({}, s, {
+              stepNumber: Number(s.stepNumber) || (idx + 1),
+              loading: false,
+              imageBase64: null,
+              imageMimeType: s.imageMimeType || 'image/png'
+            });
+          })
+        };
+        state.currentStepIndex = 0;
+        renderAll();
+        await saveCurrentTutorialToLibrary();
+
+        var totalMs = pyRes.stats && pyRes.stats.total_ms ? pyRes.stats.total_ms : 0;
+        var secText = totalMs ? ' en ' + (totalMs / 1000).toFixed(1).replace('.', ',') + ' s' : '';
+        setProgress(100, 'Terminé !', 'Votre tutoriel Python IA en ' + state.tutorial.steps.length + ' étapes est prêt.');
+        setStatus(
+          el.statusBanner,
+          'success',
+          'Tutoriel généré via Serveur Python IA (SAM 2 + LineArt)' + secText + ' ! Enregistré dans votre bibliothèque.'
+        );
+        setTimeout(hideProgress, 2400);
+      } catch (pyErr) {
+        hideProgress();
+        if (pyErr && pyErr.name === 'AbortError') {
+          setStatus(el.statusBanner, 'info', 'Génération annulée.');
+        } else {
+          setStatus(el.statusBanner, 'error', (pyErr && pyErr.message) || 'Erreur du serveur Python.');
+        }
+      } finally {
+        state.abortController = null;
+        setGeneratingUI(false);
+      }
+      return;
+    }
+
     var apiKey = getActiveApiKey();
     if (!apiKey) {
       openApiModal();
@@ -8309,10 +9110,6 @@ body.is-fs-open {
     var provider = state.settings.provider;
     var visionModel = state.settings.visionModels[provider];
     var imageModel = state.settings.imageModels[provider];
-    var numSteps = state.settings.numSteps;
-    var difficulty = state.settings.difficulty;
-    var highlightColor = state.settings.highlightColor;
-    var subjectFocus = el.photoFocusInput ? el.photoFocusInput.value.trim() : '';
 
     var controller = new AbortController();
     state.abortController = controller;
@@ -8961,10 +9758,24 @@ body.is-fs-open {
     setStatus(el.apiTestStatus, '', '');
   }
 
+  function updatePythonServerBadge() {
+    if (!el.pythonServerBadge) return;
+    if (hasPythonServer()) {
+      el.pythonServerBadge.textContent = 'Configuré';
+      el.pythonServerBadge.className = 'lib-source-badge is-chat';
+    } else {
+      el.pythonServerBadge.textContent = 'Optionnel';
+      el.pythonServerBadge.className = 'lib-source-badge';
+    }
+  }
+
   function openApiModal() {
     el.apiModal.hidden = false;
     el.apiKeyInput.type = 'password';
     el.toggleKeyVisBtn.textContent = 'Afficher';
+    if (el.pythonServerUrl) el.pythonServerUrl.value = state.settings.pythonServerUrl || '';
+    if (el.pythonServerStatus) setStatus(el.pythonServerStatus, '', '');
+    updatePythonServerBadge();
     refreshModalForProvider(state.settings.provider);
     el.apiKeyInput.focus();
   }
@@ -9024,18 +9835,48 @@ body.is-fs-open {
       setStatus(el.apiTestStatus, res.ok ? 'success' : 'error', res.message);
     });
 
+    if (el.testPythonServerBtn && el.pythonServerUrl) {
+      el.testPythonServerBtn.addEventListener('click', async function () {
+        var rawUrl = el.pythonServerUrl.value.trim();
+        el.testPythonServerBtn.disabled = true;
+        setStatus(el.pythonServerStatus, 'info', 'Vérification du serveur Python…');
+        var res = await window.CroquisPythonServer.testServerConnection(rawUrl);
+        el.testPythonServerBtn.disabled = false;
+        if (res.ok && res.url) {
+          el.pythonServerUrl.value = res.url;
+        }
+        setStatus(el.pythonServerStatus, res.ok ? 'success' : 'error', res.message);
+      });
+    }
+
     el.saveApiBtn.addEventListener('click', function () {
       var p = state.modalProvider;
       var meta = window.CroquisAI.PROVIDERS[p];
       var chosen = readModalModels();
+
+      var pyRaw = el.pythonServerUrl ? el.pythonServerUrl.value.trim() : '';
+      var pyNorm = '';
+      if (pyRaw) {
+        try {
+          pyNorm = window.CroquisPythonServer.normalizeServerUrl(pyRaw);
+        } catch (err) {
+          setStatus(el.pythonServerStatus, 'error', err.message);
+          if (el.pythonServerUrl) el.pythonServerUrl.focus();
+          return;
+        }
+      }
+
       state.settings.provider = p;
       state.settings.keys[p] = el.apiKeyInput.value.trim();
       state.settings.visionModels[p] = chosen.vision || meta.defaultVisionModel;
       state.settings.imageModels[p] = chosen.image || meta.defaultImageModel;
+      state.settings.pythonServerUrl = pyNorm;
       saveSettings();
+      updatePythonServerBadge();
       updateApiBadge();
+      updateRenderModeHint();
       closeApiModal();
-      showToast('Configuration ' + meta.shortLabel + ' enregistrée.');
+      showToast(pyNorm ? 'Configuration ' + meta.shortLabel + ' + Serveur Python enregistrée.' : 'Configuration ' + meta.shortLabel + ' enregistrée.');
     });
 
     el.clearApiBtn.addEventListener('click', function () {
@@ -9088,7 +9929,8 @@ body.is-fs-open {
     if (el.renderModeGroup) {
       Array.prototype.forEach.call(el.renderModeGroup.querySelectorAll('.seg-btn'), function (btn) {
         btn.addEventListener('click', function () {
-          state.settings.renderMode = btn.dataset.mode === 'image' ? 'image' : 'vector';
+          var nextMode = btn.dataset.mode;
+          state.settings.renderMode = nextMode === 'image' ? 'image' : (nextMode === 'python' ? 'python' : 'vector');
           saveSettings();
           syncSettingsUI();
         });
@@ -9408,11 +10250,101 @@ body.is-fs-open {
       el.cropBox.addEventListener('pointercancel', endCropDrag);
     }
 
+    // Modale d'isolation du sujet (+ / −)
+    if (el.selectSubjectBtn) {
+      el.selectSubjectBtn.addEventListener('click', openMaskModal);
+    }
+    if (el.closeMaskBtn) {
+      el.closeMaskBtn.addEventListener('click', closeMaskModal);
+    }
+    if (el.maskCancelBtn) {
+      el.maskCancelBtn.addEventListener('click', closeMaskModal);
+    }
+    if (el.maskApplyBtn) {
+      el.maskApplyBtn.addEventListener('click', function () {
+        closeMaskModal();
+        var p = state.maskPoints.pos.length;
+        var n = state.maskPoints.neg.length;
+        if (p + n > 0) {
+          showToast(p + ' point(s) (+) et ' + n + ' point(s) (−) enregistrés pour Python IA.');
+        }
+      });
+    }
+    if (el.maskModal) {
+      el.maskModal.addEventListener('click', function (e) {
+        if (e.target === el.maskModal) closeMaskModal();
+      });
+    }
+    if (el.maskModePos) {
+      el.maskModePos.addEventListener('click', function () { setMaskMode('pos'); });
+    }
+    if (el.maskModeNeg) {
+      el.maskModeNeg.addEventListener('click', function () { setMaskMode('neg'); });
+    }
+    if (el.maskUndoBtn) {
+      el.maskUndoBtn.addEventListener('click', function () {
+        var last = state.maskHistory.pop();
+        if (!last) return;
+        if (state.maskPoints[last.kind] && state.maskPoints[last.kind].length > 0) {
+          state.maskPoints[last.kind].splice(last.idx, 1);
+        }
+        updateSelectSubjectBtnLabel();
+        renderMaskPins();
+        if (state.maskPoints.pos.length + state.maskPoints.neg.length === 0) {
+          abortMaskPreview();
+          state.maskPreviewUrl = null;
+          if (state.uploadedImage && el.maskImg) el.maskImg.src = state.uploadedImage.dataUrl;
+          updateMaskStatus('');
+        } else {
+          scheduleMaskPreview(120);
+        }
+      });
+    }
+    if (el.maskClearBtn) {
+      el.maskClearBtn.addEventListener('click', function () {
+        resetMaskSelection();
+        if (state.uploadedImage && el.maskImg) el.maskImg.src = state.uploadedImage.dataUrl;
+        renderMaskPins();
+        updateMaskStatus('');
+      });
+    }
+    if (el.maskPreviewBtn) {
+      el.maskPreviewBtn.addEventListener('click', function () {
+        requestMaskPreview();
+      });
+    }
+    if (el.maskStage) {
+      el.maskStage.addEventListener('click', function (e) {
+        if (!state.uploadedImage || !el.maskImg) return;
+        if (e.target && e.target.classList && e.target.classList.contains('mask-pin')) return;
+        var rect = el.maskImg.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        var nx = (e.clientX - rect.left) / rect.width;
+        var ny = (e.clientY - rect.top) / rect.height;
+        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+        var kind = state.maskMode === 'neg' ? 'neg' : 'pos';
+        var clamped = [
+          Math.round(Math.max(0, Math.min(1, nx)) * 1000) / 1000,
+          Math.round(Math.max(0, Math.min(1, ny)) * 1000) / 1000
+        ];
+        state.maskPoints[kind].push(clamped);
+        state.maskHistory.push({ kind: kind, idx: state.maskPoints[kind].length - 1 });
+        updateSelectSubjectBtnLabel();
+        renderMaskPins();
+        updateMaskStatus('');
+        scheduleMaskPreview(160);
+      });
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (state.fullscreenOpen) {
           closeFullscreen();
+          return;
+        }
+        if (el.maskModal && !el.maskModal.hidden) {
+          closeMaskModal();
           return;
         }
         if (el.cropModal && !el.cropModal.hidden) {
@@ -9435,7 +10367,8 @@ body.is-fs-open {
         tag === 'SELECT' ||
         !el.apiModal.hidden ||
         (el.libraryModal && !el.libraryModal.hidden) ||
-        (el.cropModal && !el.cropModal.hidden)
+        (el.cropModal && !el.cropModal.hidden) ||
+        (el.maskModal && !el.maskModal.hidden)
       ) return;
       if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
@@ -9453,6 +10386,19 @@ body.is-fs-open {
 
   /* ==================== Démarrage ==================== */
   bindEvents();
+  try {
+    var params = new URLSearchParams(window.location.search || '');
+    var srvParam = params.get('server');
+    if (srvParam && window.CroquisPythonServer) {
+      var normalizedSrv = window.CroquisPythonServer.normalizeServerUrl(srvParam);
+      state.settings.pythonServerUrl = normalizedSrv;
+      state.settings.renderMode = 'python';
+      saveSettings();
+      showToast('Serveur Python connecté automatiquement via le lien.');
+    }
+  } catch (_e) {
+    // Ignore param invalid
+  }
   loadDemo('gaulois');
   refreshLibrary().then(function () {
     if (state.libraryItems.length > 0 && !state.isGenerating && state.tutorial && state.tutorial.isDemo) {

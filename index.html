@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <header class="app-header">
@@ -88,6 +88,7 @@
               <p id="photo-preview-dims" class="photo-dims">—</p>
               <div class="photo-meta-actions">
                 <button id="crop-photo-btn" type="button" class="btn btn-sm btn-ink">Recadrer</button>
+                <button id="select-subject-btn" type="button" class="btn btn-sm">Isoler (+ / −)</button>
                 <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
                 <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
               </div>
@@ -146,9 +147,10 @@
         <div class="settings-grid">
           <div>
             <span class="panel-label">Mode de dessin</span>
-            <div id="render-mode-group" class="segmented" role="group" aria-label="Mode de dessin">
-              <button type="button" class="seg-btn is-active" data-mode="vector">Mode Gratuit</button>
-              <button type="button" class="seg-btn" data-mode="image">Image HD (Payant)</button>
+            <div id="render-mode-group" class="segmented segmented-modes" role="group" aria-label="Mode de dessin">
+              <button type="button" class="seg-btn is-active" data-mode="vector">Gratuit</button>
+              <button type="button" class="seg-btn" data-mode="python">Python IA</button>
+              <button type="button" class="seg-btn" data-mode="image">Image HD</button>
             </div>
             <p id="render-mode-hint" class="mode-hint"></p>
           </div>
@@ -188,7 +190,7 @@
 
         <div class="generate-area">
           <div id="api-callout" class="api-callout" hidden>
-            <span>Clé API requise pour générer avec l’IA.</span>
+            <span id="api-callout-text">Clé API requise pour générer avec l’IA.</span>
             <button id="callout-api-btn" type="button" class="api-callout-link">Configurer</button>
           </div>
 
@@ -438,6 +440,32 @@
         </div>
 
         <div id="api-test-status" class="status-banner" hidden role="status" aria-live="polite"></div>
+
+        <hr class="modal-divider" />
+
+        <div class="python-server-section">
+          <div class="python-server-head">
+            <span class="panel-label">Serveur Python (Détourage SAM 2 · Gratuit)</span>
+            <span id="python-server-badge" class="lib-source-badge">Optionnel</span>
+          </div>
+          <div class="input-row">
+            <input
+              id="python-server-url"
+              type="url"
+              class="text-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://votre-nom-atelier-croquis-ia.hf.space"
+            />
+            <button id="test-python-server-btn" type="button" class="btn btn-sm">Tester</button>
+          </div>
+          <p class="help-text">
+            Pour le mode <strong>Python IA</strong> (photo → 5 étapes avec touches + / −).
+            Aucune clé Gemini ou OpenAI n’est requise pour ce mode.
+            Hébergeable gratuitement sur <strong>Hugging Face Spaces</strong> (dossier <code>hf-space/</code> du dépôt).
+          </p>
+          <div id="python-server-status" class="status-banner" hidden role="status" aria-live="polite"></div>
+        </div>
       </div>
 
       <div class="modal-footer">
@@ -549,12 +577,55 @@
     </div>
   </div>
 
+  <!-- ==================== Modale d'isolation du sujet (+ / −) ==================== -->
+  <div id="mask-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="mask-modal-title">
+    <div class="modal-dialog mask-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="mask-modal-title">Isoler le sujet (+ / −)</h2>
+          <p class="modal-subtitle">Tapez sur le personnage à garder (+) et sur ce qu’il faut retirer (−).</p>
+        </div>
+        <button id="close-mask-btn" type="button" class="modal-close" aria-label="Fermer la sélection">×</button>
+      </div>
+
+      <div class="mask-toolbar">
+        <div class="mask-mode-group" role="group" aria-label="Type de point">
+          <button id="mask-mode-pos" type="button" class="mask-mode-btn is-pos is-active">+ Garder</button>
+          <button id="mask-mode-neg" type="button" class="mask-mode-btn is-neg">− Retirer</button>
+        </div>
+        <div class="mask-tool-actions">
+          <button id="mask-undo-btn" type="button" class="btn btn-sm">Annuler point</button>
+          <button id="mask-clear-btn" type="button" class="btn btn-sm btn-ghost">Effacer</button>
+          <button id="mask-preview-btn" type="button" class="btn btn-sm btn-ink">Aperçu</button>
+        </div>
+      </div>
+
+      <div class="mask-workspace">
+        <div id="mask-stage" class="mask-stage">
+          <img id="mask-img" alt="Image pour sélectionner le sujet" draggable="false" />
+          <div id="mask-pins" class="mask-pins" aria-label="Points de sélection"></div>
+          <div id="mask-loading" class="mask-loading" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Aperçu SAM 2…</span>
+          </div>
+        </div>
+      </div>
+      <p id="mask-status" class="crop-help">Touchez la photo pour placer un point. Touchez un marqueur existant pour le supprimer.</p>
+
+      <div class="modal-footer">
+        <button id="mask-cancel-btn" type="button" class="btn btn-sm btn-ghost">Fermer</button>
+        <button id="mask-apply-btn" type="button" class="btn btn-primary btn-sm">Valider les points</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
-  <script src="demos.js?v=7"></script>
-  <script src="ai-providers.js?v=7"></script>
-  <script src="photo-sketch.js?v=7"></script>
-  <script src="library.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="demos.js?v=8"></script>
+  <script src="ai-providers.js?v=8"></script>
+  <script src="photo-sketch.js?v=8"></script>
+  <script src="python-server.js?v=8"></script>
+  <script src="library.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
