@@ -1640,6 +1640,455 @@ textarea:focus-visible {
   }
 }
 
+/* ==================== Sélecteur source (Photo / Chat IA) ==================== */
+.source-tabs {
+  margin-bottom: 14px;
+}
+
+.chat-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-pane[hidden] {
+  display: none;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-header-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--graphite);
+  line-height: 1.3;
+}
+
+.chat-reset-btn {
+  padding: 4px 8px;
+  min-height: 30px;
+  font-size: 0.74rem;
+}
+
+.chat-messages {
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+  scroll-behavior: smooth;
+}
+
+.chat-msg {
+  max-width: 90%;
+  padding: 8px 11px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.chat-msg.is-ai {
+  align-self: flex-start;
+  background: var(--paper-sheet);
+  border: 1px solid var(--paper-border);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-msg.is-user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg.is-error {
+  background: var(--err-soft);
+  border-color: #f3c1c1;
+  color: var(--err);
+}
+
+.chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-chip {
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-sheet);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.chat-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-input {
+  width: 100%;
+  min-height: 62px;
+  max-height: 140px;
+  resize: vertical;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-sheet);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.chat-input::placeholder {
+  color: var(--muted);
+}
+
+.chat-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-form-note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+/* ==================== Bouton Plein écran ==================== */
+.stage-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-fs-trigger {
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  gap: 6px;
+}
+
+/* ==================== Modale Plein écran ==================== */
+body.is-fs-open {
+  overflow: hidden;
+}
+
+.fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: #171411;
+  color: #faf6f0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.fs-backdrop[hidden] {
+  display: none;
+}
+
+.fs-topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(23, 20, 17, 0.96);
+  border-bottom: 1px solid rgba(250, 246, 240, 0.12);
+}
+
+.fs-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fs-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #faf6f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fs-step-badge {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(194, 77, 44, 0.9);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fs-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.fs-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 246, 240, 0.22);
+  background: rgba(250, 246, 240, 0.08);
+  color: #faf6f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.fs-pill:hover {
+  background: rgba(250, 246, 240, 0.16);
+}
+
+.fs-pill.is-active {
+  background: #faf6f0;
+  border-color: #faf6f0;
+  color: #171411;
+}
+
+.fs-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 246, 240, 0.24);
+  background: rgba(250, 246, 240, 0.1);
+  color: #faf6f0;
+  font-size: 1.35rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fs-close-btn:hover {
+  background: rgba(250, 246, 240, 0.22);
+}
+
+.fs-center {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fs-center.is-zoomed {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.fs-sheet {
+  position: relative;
+  flex-shrink: 0;
+  width: min(92vw, calc(100vh - 156px));
+  width: min(92vw, calc(100dvh - 156px));
+  height: min(92vw, calc(100vh - 156px));
+  height: min(92vw, calc(100dvh - 156px));
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.fs-sheet.is-zoom-15 {
+  width: calc(min(92vw, calc(100vh - 156px)) * 1.5);
+  width: calc(min(92vw, calc(100dvh - 156px)) * 1.5);
+  height: calc(min(92vw, calc(100vh - 156px)) * 1.5);
+  height: calc(min(92vw, calc(100dvh - 156px)) * 1.5);
+  touch-action: auto;
+  margin: auto;
+}
+
+.fs-sheet.is-zoom-20 {
+  width: calc(min(92vw, calc(100vh - 156px)) * 2);
+  width: calc(min(92vw, calc(100dvh - 156px)) * 2);
+  height: calc(min(92vw, calc(100vh - 156px)) * 2);
+  height: calc(min(92vw, calc(100dvh - 156px)) * 2);
+  touch-action: auto;
+  margin: auto;
+}
+
+.fs-bottombar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(23, 20, 17, 0.96);
+  border-top: 1px solid rgba(250, 246, 240, 0.12);
+}
+
+.fs-instruction {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: rgba(250, 246, 240, 0.86);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fs-instruction strong {
+  color: #fff;
+  margin-right: 6px;
+}
+
+.fs-nav-btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(250, 246, 240, 0.24);
+  background: rgba(250, 246, 240, 0.1);
+  color: #faf6f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fs-nav-btn:hover:not(:disabled) {
+  background: rgba(250, 246, 240, 0.2);
+}
+
+.fs-nav-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.fs-nav-btn.is-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+@media (max-width: 600px) {
+  .fs-topbar {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .fs-title-group {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .fs-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .fs-pill {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
+  .fs-bottombar {
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .fs-instruction {
+    order: -1;
+    flex-basis: 100%;
+    font-size: 0.78rem;
+  }
+
+  .fs-nav-btn {
+    flex: 1;
+    min-height: 42px;
+  }
+
+  .fs-sheet {
+    width: min(94vw, calc(100dvh - 210px));
+    height: min(94vw, calc(100dvh - 210px));
+  }
+
+  .fs-sheet.is-zoom-15 {
+    width: calc(min(94vw, calc(100dvh - 210px)) * 1.5);
+    height: calc(min(94vw, calc(100dvh - 210px)) * 1.5);
+  }
+
+  .fs-sheet.is-zoom-20 {
+    width: calc(min(94vw, calc(100dvh - 210px)) * 2);
+    height: calc(min(94vw, calc(100dvh - 210px)) * 2);
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .fs-topbar,
+  .fs-bottombar {
+    padding: 6px 12px;
+  }
+
+  .fs-center {
+    padding: 6px;
+  }
+
+  .fs-sheet {
+    width: min(90vw, calc(100dvh - 116px));
+    height: min(90vw, calc(100dvh - 116px));
+  }
+}
+
 /* ==================== Impression de la planche ==================== */
 @media print {
   @page {
@@ -1657,6 +2106,7 @@ textarea:focus-visible {
   .step-strip,
   .step-view,
   .modal-backdrop,
+  .fs-backdrop,
   .toast {
     display: none !important;
   }
@@ -1728,38 +2178,83 @@ textarea:focus-visible {
     <!-- ==================== Panneau gauche : Import & Réglages ==================== -->
     <aside class="sidebar" aria-label="Importation et paramètres de génération">
       <section class="panel" aria-labelledby="import-heading">
-        <h2 id="import-heading" class="panel-title">1. Votre modèle photo</h2>
+        <h2 id="import-heading" class="panel-title">1. Votre modèle</h2>
 
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="region" aria-label="Déposer une photo ici">
-          <div class="drop-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="m21 15-5-5L5 21" />
-            </svg>
-          </div>
-          <p class="drop-title">Glissez une image ici</p>
-          <p class="drop-hint">Personnage BD, animal ou objet (JPG, PNG, WebP)</p>
-          <div class="upload-actions">
-            <button id="pick-file-btn" type="button" class="btn btn-sm btn-ink">Choisir une photo</button>
-            <button id="pick-camera-btn" type="button" class="btn btn-sm">Prendre une photo</button>
-          </div>
-          <input id="file-input" type="file" accept="image/*" hidden />
-          <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
+        <div id="source-mode-group" class="segmented source-tabs" role="tablist" aria-label="Source du modèle">
+          <button id="source-tab-photo" type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-source="photo">Depuis une photo</button>
+          <button id="source-tab-chat" type="button" class="seg-btn" role="tab" aria-selected="false" data-source="chat">Chat IA</button>
         </div>
 
-        <div id="photo-preview" class="photo-preview" hidden>
-          <div class="photo-thumb-wrap">
-            <img id="photo-preview-img" alt="Aperçu de la photo importée" />
+        <div id="source-photo-pane">
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="region" aria-label="Déposer une photo ici">
+            <div class="drop-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
+              </svg>
+            </div>
+            <p class="drop-title">Glissez une image ici</p>
+            <p class="drop-hint">Personnage BD, animal ou objet (JPG, PNG, WebP)</p>
+            <div class="upload-actions">
+              <button id="pick-file-btn" type="button" class="btn btn-sm btn-ink">Choisir une photo</button>
+              <button id="pick-camera-btn" type="button" class="btn btn-sm">Prendre une photo</button>
+            </div>
+            <input id="file-input" type="file" accept="image/*" hidden />
+            <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
           </div>
-          <div class="photo-meta">
-            <p id="photo-preview-name" class="photo-name">photo.jpg</p>
-            <p id="photo-preview-dims" class="photo-dims">—</p>
-            <div class="photo-meta-actions">
-              <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
-              <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
+
+          <div id="photo-preview" class="photo-preview" hidden>
+            <div class="photo-thumb-wrap">
+              <img id="photo-preview-img" alt="Aperçu de la photo importée" />
+            </div>
+            <div class="photo-meta">
+              <p id="photo-preview-name" class="photo-name">photo.jpg</p>
+              <p id="photo-preview-dims" class="photo-dims">—</p>
+              <div class="photo-meta-actions">
+                <button id="change-photo-btn" type="button" class="btn btn-sm">Changer</button>
+                <button id="clear-photo-btn" type="button" class="btn btn-sm btn-ghost">Retirer</button>
+              </div>
             </div>
           </div>
+        </div>
+
+        <div id="source-chat-pane" class="chat-pane" hidden>
+          <div class="chat-header">
+            <p class="chat-header-hint">Décrivez ce que vous voulez dessiner</p>
+            <button id="chat-reset-btn" type="button" class="btn btn-sm btn-ghost chat-reset-btn">Nouveau sujet</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages" role="log" aria-live="polite">
+            <div class="chat-msg is-ai">Bonjour ! Dites-moi ce que vous voulez apprendre à dessiner (ex. « un dragon mignon » ou « un renard endormi »). Je vous préparerai toutes les étapes !</div>
+          </div>
+
+          <div class="chat-chips" aria-label="Idées rapides">
+            <button type="button" class="chat-chip" data-prompt="Un dragon mignon">Un dragon mignon</button>
+            <button type="button" class="chat-chip" data-prompt="Un renard endormi">Un renard endormi</button>
+            <button type="button" class="chat-chip" data-prompt="Une fusée spatiale">Une fusée spatiale</button>
+            <button type="button" class="chat-chip" data-prompt="Un château fort">Un château fort</button>
+          </div>
+
+          <form id="chat-form" class="chat-form">
+            <label for="chat-input" class="sr-only">Décrivez votre dessin à l’IA</label>
+            <textarea
+              id="chat-input"
+              class="chat-input"
+              rows="2"
+              placeholder="Ex. : Un chat pirate… puis : ajoute un chapeau !"
+            ></textarea>
+            <div class="chat-form-footer">
+              <p class="chat-form-note">Utilise les réglages ci-dessous.</p>
+              <button id="chat-send-btn" type="submit" class="btn btn-primary btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m22 2-7 20-4-9-9-4Z" />
+                  <path d="M22 2 11 13" />
+                </svg>
+                Envoyer
+              </button>
+            </div>
+          </form>
         </div>
 
         <div class="settings-grid">
@@ -1806,7 +2301,7 @@ textarea:focus-visible {
 
         <div class="generate-area">
           <div id="api-callout" class="api-callout" hidden>
-            <span>Clé API requise pour vos photos.</span>
+            <span>Clé API requise pour générer avec l’IA.</span>
             <button id="callout-api-btn" type="button" class="api-callout-link">Configurer</button>
           </div>
 
@@ -1897,7 +2392,18 @@ textarea:focus-visible {
                 <span id="overlay-opacity-val">35 %</span>
               </label>
             </div>
-            <span id="step-phase-inline" class="phase-label">Construction</span>
+            <div class="stage-controls-right">
+              <span id="step-phase-inline" class="phase-label">Construction</span>
+              <button id="open-fullscreen-btn" type="button" class="btn btn-sm btn-fs-trigger" title="Afficher le croquis en plein écran">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M15 3h6v6" />
+                  <path d="M9 21H3v-6" />
+                  <path d="m21 3-7 7" />
+                  <path d="m3 21 7-7" />
+                </svg>
+                Plein écran
+              </button>
+            </div>
           </div>
 
           <div class="stage-layout">
@@ -2041,6 +2547,40 @@ textarea:focus-visible {
           <button id="save-api-btn" type="button" class="btn btn-primary btn-sm">Enregistrer</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== Visionneuse plein écran ==================== -->
+  <div id="fullscreen-modal" class="fs-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="fs-title">
+    <div class="fs-topbar">
+      <div class="fs-title-group">
+        <h2 id="fs-title" class="fs-title">—</h2>
+        <span id="fs-step-badge" class="fs-step-badge">1 / 5</span>
+      </div>
+      <div class="fs-actions">
+        <button id="fs-grid-btn" type="button" class="fs-pill" aria-pressed="false">Grille</button>
+        <button id="fs-overlay-btn" type="button" class="fs-pill" aria-pressed="false">Calque</button>
+        <button id="fs-zoom-btn" type="button" class="fs-pill" title="Changer le niveau de zoom">1×</button>
+        <button id="close-fullscreen-btn" type="button" class="fs-close-btn" aria-label="Fermer le plein écran">×</button>
+      </div>
+    </div>
+
+    <div id="fs-stage-wrap" class="fs-center">
+      <div id="fs-stage" class="fs-sheet">
+        <img id="fs-img" class="sketch-img" alt="Croquis en plein écran" />
+        <img id="fs-overlay-img" class="overlay-img" alt="" aria-hidden="true" />
+        <div id="fs-grid-overlay" class="grid-overlay" aria-hidden="true"></div>
+        <div id="fs-loader" class="stage-loader" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <span>Dessin en cours…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fs-bottombar">
+      <button id="fs-prev-btn" type="button" class="fs-nav-btn">← Précédent</button>
+      <p id="fs-instruction" class="fs-instruction"></p>
+      <button id="fs-next-btn" type="button" class="fs-nav-btn is-primary">Suivant →</button>
     </div>
   </div>
 
@@ -2867,16 +3407,36 @@ textarea:focus-visible {
 
   /* ==================== Construction des prompts ==================== */
 
-  function buildPlanPrompt(numSteps, difficulty, highlightColor) {
+  function buildPlanPrompt(numSteps, difficulty, highlightColor, textPrompt, chatHistory, currentSubject) {
     var hl = getHighlightMeta(highlightColor);
     var levelText =
       difficulty === 'intermediate'
         ? 'intermédiaire (conserver des lignes fluides et un rendu détaillé propre)'
         : 'débutant (simplifier les détails superflus, traits clairs et faciles à recopier)';
 
-    return [
-      'Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.',
-      'Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.',
+    var isTextMode = Boolean(textPrompt && String(textPrompt).trim());
+    var introLines = [];
+    if (isTextMode) {
+      introLines.push('Tu es un professeur de dessin franco-belge chaleureux et expert en pédagogie visuelle.');
+      introLines.push('L’utilisateur te demande dans le chat de lui apprendre à dessiner : « ' + String(textPrompt).trim() + ' ».');
+      if (currentSubject) {
+        introLines.push('Sujet actuellement affiché : « ' + String(currentSubject).trim() + ' ». Si la demande ressemble à un ajustement (ex. ajouter un chapeau, simplifier, changer la pose), conserve le sujet en intégrant la modification. Sinon, crée le nouveau sujet demandé.');
+      }
+      if (Array.isArray(chatHistory) && chatHistory.length) {
+        var recent = chatHistory.slice(-6).map(function (m) {
+          return (m.role === 'user' ? 'Utilisateur : ' : 'Assistant : ') + String(m.text || '').trim();
+        }).join('\n');
+        introLines.push('');
+        introLines.push('Contexte récent du chat :\n' + recent);
+      }
+      introLines.push('');
+      introLines.push('Conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à le dessiner sur papier.');
+    } else {
+      introLines.push('Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.');
+      introLines.push('Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.');
+    }
+
+    return introLines.concat([
       'Niveau visé : ' + levelText + '.',
       'Couleur de surbrillance pour les nouveaux traits : ' + hl.labelFr + ' (' + hl.promptColor + ').',
       '',
@@ -2891,6 +3451,7 @@ textarea:focus-visible {
       '  "subject": "Nom court du sujet en français",',
       '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
       '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
+      '  "assistantReply": "Une phrase chaleureuse en français pour répondre à l’utilisateur dans le chat et présenter le dessin",',
       '  "steps": [',
       '    {',
       '      "stepNumber": 1,',
@@ -2899,11 +3460,11 @@ textarea:focus-visible {
       '      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",',
       '      "newElements": ["élément 1", "élément 2"],',
       '      "tip": "Astuce courte et encourageante pour débutant",',
-      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, referencing the exact pose and framing of the original image"',
+      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, keeping consistent pose and framing"',
       '    }',
       '  ]',
       '}'
-    ].join('\n');
+    ]).join('\n');
   }
 
   function buildStepImagePrompt(opts) {
@@ -2913,6 +3474,8 @@ textarea:focus-visible {
     var difficulty = opts.difficulty || 'beginner';
     var hl = getHighlightMeta(opts.highlightColor);
     var extraNote = (opts.extraNote || '').trim();
+    var hasRef = Boolean(opts.originalImage && opts.originalImage.base64);
+    var subjectText = (opts.subject || '').trim();
 
     var styleLine =
       difficulty === 'intermediate'
@@ -2922,14 +3485,17 @@ textarea:focus-visible {
     var rules = [
       'Pure solid white paper background (#FFFFFF).',
       'NO text, NO numbers, NO labels, NO arrows with words, NO panel border, NO frame, NO watermark.',
-      'Keep the EXACT same framing, camera angle, scale, pose, and object position as the reference image.',
+      hasRef
+        ? 'Keep the EXACT same framing, camera angle, scale, pose, and object position as the reference image.'
+        : 'Center the subject cleanly with generous white margins, consistent framing and proportions across every step.',
       styleLine
     ];
 
     var body = '';
     if (stepIndex === 0) {
       body =
-        'TASK: Create STEP 1 of ' + totalSteps + ' (construction shapes ONLY) based on the provided reference photo.\n' +
+        'TASK: Create STEP 1 of ' + totalSteps + ' (construction shapes ONLY)' +
+        (hasRef ? ' based on the provided reference photo.' : ' for drawing: ' + (subjectText || stepPlan.title) + '.') + '\n' +
         'Draw ONLY simple basic geometric construction shapes (circles, ovals, rounded rectangles, cylinders) and thin symmetry/center axis lines in ' + hl.promptColor + '.\n' +
         'Do NOT draw facial details, textures, shading, clothing folds, or final outlines.\n' +
         'Keep strokes light, clean, airy, and slightly dashed or thin like a pencil underdrawing.\n' +
@@ -2937,8 +3503,9 @@ textarea:focus-visible {
     } else if (stepIndex === totalSteps - 1) {
       body =
         'TASK: Create the FINAL STEP (' + totalSteps + ' of ' + totalSteps + ') — clean finished ink line drawing.\n' +
-        'Image 1 is the original reference photo. Image 2 is the previous drawing step.\n' +
-        'Preserve the exact pose and proportions from Image 2 and match the subject of Image 1.\n' +
+        (hasRef
+          ? 'Image 1 is the original reference photo. Image 2 is the previous drawing step.\nPreserve the exact pose and proportions from Image 2 and match the subject of Image 1.\n'
+          : 'The attached image is the previous drawing step.\nPreserve the exact pose and proportions of the previous step for: ' + (subjectText || stepPlan.title) + '.\n') +
         'Draw the COMPLETE finished line art in crisp solid BLACK ink (#111111) only.\n' +
         'REMOVE ALL construction shapes, center axes, and red/blue highlight colors completely.\n' +
         'Pure black ink outlines on pure white paper, NO grey fills, NO color fills, NO photorealistic shading.\n' +
@@ -2946,8 +3513,9 @@ textarea:focus-visible {
     } else {
       body =
         'TASK: Create STEP ' + (stepIndex + 1) + ' of ' + totalSteps + ' in a progressive step-by-step drawing tutorial.\n' +
-        'Image 1 is the original reference photo (for accurate shape and placement). Image 2 is the previous drawing step.\n' +
-        'EXACTLY preserve every line already drawn in Image 2 at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n' +
+        (hasRef
+          ? 'Image 1 is the original reference photo (for accurate shape and placement). Image 2 is the previous drawing step.\nEXACTLY preserve every line already drawn in Image 2 at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n'
+          : 'The attached image is the previous drawing step for: ' + (subjectText || stepPlan.title) + '.\nEXACTLY preserve every line already drawn in the previous step at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n') +
         'Then ADD ONLY the NEW lines for this step drawn in ' + hl.promptColor + ' with clear medium line weight so the learner immediately sees what to draw next:\n' +
         (stepPlan.visualPrompt || stepPlan.instruction) + '\n' +
         'Do NOT add future details that belong to later steps. Do NOT color or shade the drawing.';
@@ -2992,6 +3560,7 @@ textarea:focus-visible {
       subject: String(raw.subject || 'Mon sujet').trim(),
       subjectCategory: String(raw.subjectCategory || 'Dessin').trim(),
       proportionTip: String(raw.proportionTip || 'Compare la taille de la tête ou de l’élément principal avec le reste du dessin.').trim(),
+      assistantReply: String(raw.assistantReply || '').trim(),
       steps: steps
     };
   }
@@ -3099,8 +3668,16 @@ textarea:focus-visible {
     var visionModel = (opts.visionModel || PROVIDERS[provider].defaultVisionModel).trim();
     var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
     var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1200;
+    var hasImage = Boolean(opts.imageBase64);
 
-    var prompt = buildPlanPrompt(numSteps, difficulty, highlightColor);
+    var prompt = buildPlanPrompt(
+      numSteps,
+      difficulty,
+      highlightColor,
+      opts.textPrompt || '',
+      opts.chatHistory || [],
+      opts.currentSubject || ''
+    );
     var models = provider === 'gemini'
       ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
       : [visionModel];
@@ -3116,6 +3693,15 @@ textarea:focus-visible {
         var textOutput = '';
 
         if (provider === 'gemini') {
+          var gPartsReq = [{ text: prompt }];
+          if (hasImage) {
+            gPartsReq.push({
+              inline_data: {
+                mime_type: opts.mimeType || 'image/jpeg',
+                data: opts.imageBase64
+              }
+            });
+          }
           var gUrl =
             'https://generativelanguage.googleapis.com/v1beta/models/' +
             encodeURIComponent(model) +
@@ -3130,19 +3716,7 @@ textarea:focus-visible {
               },
               signal: opts.signal,
               body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: prompt },
-                      {
-                        inline_data: {
-                          mime_type: opts.mimeType || 'image/jpeg',
-                          data: opts.imageBase64
-                        }
-                      }
-                    ]
-                  }
-                ],
+                contents: [{ parts: gPartsReq }],
                 generationConfig: {
                   responseMimeType: 'application/json'
                 }
@@ -3169,6 +3743,17 @@ textarea:focus-visible {
           var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
           textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
         } else {
+          var oContent = hasImage
+            ? [
+                { type: 'text', text: prompt },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
+                  }
+                }
+              ]
+            : prompt;
           res = await doFetch(
             'https://api.openai.com/v1/chat/completions',
             {
@@ -3181,20 +3766,7 @@ textarea:focus-visible {
               body: JSON.stringify({
                 model: model,
                 response_format: { type: 'json_object' },
-                messages: [
-                  {
-                    role: 'user',
-                    content: [
-                      { type: 'text', text: prompt },
-                      {
-                        type: 'image_url',
-                        image_url: {
-                          url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
-                        }
-                      }
-                    ]
-                  }
-                ]
+                messages: [{ role: 'user', content: oContent }]
               })
             },
             provider
@@ -3225,8 +3797,8 @@ textarea:focus-visible {
     var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1800;
 
     var prompt = buildStepImagePrompt(opts);
-    var original = opts.originalImage;
-    var previous = opts.previousStepImage || null;
+    var original = opts.originalImage && opts.originalImage.base64 ? opts.originalImage : null;
+    var previous = opts.previousStepImage && opts.previousStepImage.base64 ? opts.previousStepImage : null;
     var models = provider === 'gemini'
       ? buildModelCandidates(imageModel, ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image-preview', 'gemini-nano-banana-3'])
       : [imageModel];
@@ -3241,16 +3813,16 @@ textarea:focus-visible {
         var data;
 
         if (provider === 'gemini') {
-          var parts = [
-            { text: prompt },
-            {
+          var parts = [{ text: prompt }];
+          if (original) {
+            parts.push({
               inline_data: {
                 mime_type: original.mimeType || 'image/jpeg',
                 data: original.base64
               }
-            }
-          ];
-          if (previous && previous.base64) {
+            });
+          }
+          if (previous) {
             parts.push({
               inline_data: {
                 mime_type: previous.mimeType || 'image/png',
@@ -3299,36 +3871,58 @@ textarea:focus-visible {
           return extractGeminiImage(data);
         }
 
-        // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
-        var formData = new FormData();
-        formData.append('model', model);
-        formData.append('prompt', prompt);
-        formData.append('size', '1024x1024');
-        formData.append(
-          'image[]',
-          base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
-          'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
-        );
-        if (previous && previous.base64) {
-          formData.append(
-            'image[]',
-            base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
-            'previous_step.png'
+        // OpenAI : texte seul -> /v1/images/generations ; sinon -> /v1/images/edits (FormData)
+        if (!original && !previous) {
+          res = await doFetch(
+            'https://api.openai.com/v1/images/generations',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + apiKey
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                model: model,
+                prompt: prompt,
+                size: '1024x1024'
+              })
+            },
+            provider
+          );
+        } else {
+          var formData = new FormData();
+          formData.append('model', model);
+          formData.append('prompt', prompt);
+          formData.append('size', '1024x1024');
+          if (original) {
+            formData.append(
+              'image[]',
+              base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
+              'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
+            );
+          }
+          if (previous) {
+            formData.append(
+              'image[]',
+              base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
+              'previous_step.png'
+            );
+          }
+
+          res = await doFetch(
+            'https://api.openai.com/v1/images/edits',
+            {
+              method: 'POST',
+              headers: {
+                Authorization: 'Bearer ' + apiKey
+              },
+              signal: opts.signal,
+              body: formData
+            },
+            provider
           );
         }
-
-        res = await doFetch(
-          'https://api.openai.com/v1/images/edits',
-          {
-            method: 'POST',
-            headers: {
-              Authorization: 'Bearer ' + apiKey
-            },
-            signal: opts.signal,
-            body: formData
-          },
-          provider
-        );
         data = await safeJson(res);
         if (!res.ok) {
           throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
@@ -3495,7 +4089,7 @@ textarea:focus-visible {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  function buildVectorLayersPrompt(plan, difficulty, extraNote) {
+  function buildVectorLayersPrompt(plan, difficulty, extraNote, textPrompt, hasRef, previousLayers) {
     var stepsDesc = (plan.steps || []).map(function (s, idx) {
       return (
         'Étape ' + (idx + 1) + ' (phase="' + s.phase + '", titre="' + s.title + '") : ' +
@@ -3509,9 +4103,13 @@ textarea:focus-visible {
         ? 'Des courbes fluides, précises et bien proportionnées avec des détails propres.'
         : 'Un style livre d’apprentissage du dessin / bande dessinée claire : formes simples, rondes et faciles à recopier pour un débutant.';
 
+    var sourceLine = hasRef
+      ? 'À partir de cette photo et du plan ci-dessous, dessine le sujet « ' + (plan.subject || 'Dessin') + ' » en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.'
+      : 'À partir de la demande du chat (' + (textPrompt ? '« ' + String(textPrompt).trim() + ' » — ' : '') + 'sujet « ' + (plan.subject || 'Dessin') + ' ») et du plan ci-dessous, dessine-le en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.';
+
     var lines = [
       'Tu es un illustrateur vectoriel expert en dessin pédagogique franco-belge.',
-      'À partir de cette photo et du plan ci-dessous, dessine le sujet « ' + (plan.subject || 'Dessin') + ' » en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.',
+      sourceLine,
       'Style : ' + styleNote,
       '',
       'PLAN DES ÉTAPES :',
@@ -3519,7 +4117,7 @@ textarea:focus-visible {
       '',
       'RÈGLES TECHNIQUES STRICTES :',
       '1. Système de coordonnées UNIQUE pour tous les calques : viewBox="0 0 600 600".',
-      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires visibles sur la photo.',
+      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires' + (hasRef ? ' visibles sur la photo.' : ' demandés.'),
       '3. Utilise UNIQUEMENT ces balises géométriques : <path>, <circle>, <ellipse>, <rect>, <line>, <polyline>, <polygon>.',
       '4. N’utilise JAMAIS de balises text, image, style, script, defs, ni d’attributs de couleur (stroke/fill). L’application applique automatiquement les couleurs et épaisseurs de chaque calque !',
       '5. Pour un tout petit élément plein (pupille, bouton rond, nez/truffe noire), ajoute simplement data-solid="true" sur la balise.',
@@ -3538,6 +4136,14 @@ textarea:focus-visible {
       '}'
     ];
 
+    if (Array.isArray(previousLayers) && previousLayers.length && extraNote && extraNote.trim()) {
+      var prevSummary = previousLayers.map(function (l, i) {
+        return 'Calque ' + (i + 1) + ' : ' + String(l || '').slice(0, 600);
+      }).join('\n');
+      lines.push('');
+      lines.push('CALQUES PRÉCÉDENTS (à ajuster en gardant la cohérence des positions) :\n' + prevSummary);
+    }
+
     if (extraNote && extraNote.trim()) {
       lines.push('');
       lines.push('AJUSTEMENT DEMANDÉ PAR L’UTILISATEUR : ' + extraNote.trim());
@@ -3554,12 +4160,20 @@ textarea:focus-visible {
     var difficulty = opts.difficulty || 'beginner';
     var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
     var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1200;
+    var hasRef = Boolean(opts.originalImage && opts.originalImage.base64);
 
     if (!plan || !Array.isArray(plan.steps) || !plan.steps.length) {
       throw new Error('Plan de dessin manquant pour générer les calques vectoriels.');
     }
 
-    var prompt = buildVectorLayersPrompt(plan, difficulty, opts.extraNote || '');
+    var prompt = buildVectorLayersPrompt(
+      plan,
+      difficulty,
+      opts.extraNote || '',
+      opts.textPrompt || '',
+      hasRef,
+      opts.previousLayers || null
+    );
     var models = provider === 'gemini'
       ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
       : [visionModel];
@@ -3575,6 +4189,15 @@ textarea:focus-visible {
         var textOutput = '';
 
         if (provider === 'gemini') {
+          var gReqParts = [{ text: prompt }];
+          if (hasRef) {
+            gReqParts.push({
+              inline_data: {
+                mime_type: opts.originalImage.mimeType || 'image/jpeg',
+                data: opts.originalImage.base64
+              }
+            });
+          }
           var gUrl =
             'https://generativelanguage.googleapis.com/v1beta/models/' +
             encodeURIComponent(model) +
@@ -3589,19 +4212,7 @@ textarea:focus-visible {
               },
               signal: opts.signal,
               body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: prompt },
-                      {
-                        inline_data: {
-                          mime_type: opts.originalImage.mimeType || 'image/jpeg',
-                          data: opts.originalImage.base64
-                        }
-                      }
-                    ]
-                  }
-                ],
+                contents: [{ parts: gReqParts }],
                 generationConfig: {
                   responseMimeType: 'application/json'
                 }
@@ -3628,6 +4239,17 @@ textarea:focus-visible {
           var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
           textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
         } else {
+          var oMsgContent = hasRef
+            ? [
+                { type: 'text', text: prompt },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: 'data:' + (opts.originalImage.mimeType || 'image/jpeg') + ';base64,' + opts.originalImage.base64
+                  }
+                }
+              ]
+            : prompt;
           res = await doFetch(
             'https://api.openai.com/v1/chat/completions',
             {
@@ -3640,20 +4262,7 @@ textarea:focus-visible {
               body: JSON.stringify({
                 model: model,
                 response_format: { type: 'json_object' },
-                messages: [
-                  {
-                    role: 'user',
-                    content: [
-                      { type: 'text', text: prompt },
-                      {
-                        type: 'image_url',
-                        image_url: {
-                          url: 'data:' + (opts.originalImage.mimeType || 'image/jpeg') + ';base64,' + opts.originalImage.base64
-                        }
-                      }
-                    ]
-                  }
-                ]
+                messages: [{ role: 'user', content: oMsgContent }]
               })
             },
             provider
@@ -3815,7 +4424,11 @@ textarea:focus-visible {
     overlayOpacity: 35,
     isGenerating: false,
     abortController: null,
-    modalProvider: 'gemini'
+    modalProvider: 'gemini',
+    sourceTab: 'photo', // 'photo' | 'chat'
+    chatHistory: [], // [{ role: 'user' | 'assistant', text: string }]
+    fullscreenOpen: false,
+    fsZoom: 1
   };
 
   /* ==================== Références DOM ==================== */
@@ -3823,6 +4436,18 @@ textarea:focus-visible {
     openApiBtn: document.getElementById('open-api-btn'),
     apiDot: document.getElementById('api-dot'),
     apiBtnLabel: document.getElementById('api-btn-label'),
+
+    sourceModeGroup: document.getElementById('source-mode-group'),
+    sourceTabPhoto: document.getElementById('source-tab-photo'),
+    sourceTabChat: document.getElementById('source-tab-chat'),
+    sourcePhotoPane: document.getElementById('source-photo-pane'),
+    sourceChatPane: document.getElementById('source-chat-pane'),
+
+    chatResetBtn: document.getElementById('chat-reset-btn'),
+    chatMessages: document.getElementById('chat-messages'),
+    chatForm: document.getElementById('chat-form'),
+    chatInput: document.getElementById('chat-input'),
+    chatSendBtn: document.getElementById('chat-send-btn'),
 
     dropZone: document.getElementById('drop-zone'),
     pickFileBtn: document.getElementById('pick-file-btn'),
@@ -3854,6 +4479,7 @@ textarea:focus-visible {
 
     demoList: document.getElementById('demo-list'),
 
+    studioSection: document.querySelector('.studio'),
     subjectTitle: document.getElementById('subject-title'),
     modeTag: document.getElementById('mode-tag'),
     proportionTip: document.getElementById('proportion-tip'),
@@ -3875,6 +4501,7 @@ textarea:focus-visible {
     overlayOpacity: document.getElementById('overlay-opacity'),
     overlayOpacityVal: document.getElementById('overlay-opacity-val'),
     stepPhaseInline: document.getElementById('step-phase-inline'),
+    openFullscreenBtn: document.getElementById('open-fullscreen-btn'),
 
     sketchStage: document.getElementById('sketch-stage'),
     stageImg: document.getElementById('stage-img'),
@@ -3916,6 +4543,23 @@ textarea:focus-visible {
     clearApiBtn: document.getElementById('clear-api-btn'),
     testApiBtn: document.getElementById('test-api-btn'),
     saveApiBtn: document.getElementById('save-api-btn'),
+
+    fullscreenModal: document.getElementById('fullscreen-modal'),
+    fsTitle: document.getElementById('fs-title'),
+    fsStepBadge: document.getElementById('fs-step-badge'),
+    fsGridBtn: document.getElementById('fs-grid-btn'),
+    fsOverlayBtn: document.getElementById('fs-overlay-btn'),
+    fsZoomBtn: document.getElementById('fs-zoom-btn'),
+    closeFullscreenBtn: document.getElementById('close-fullscreen-btn'),
+    fsStageWrap: document.getElementById('fs-stage-wrap'),
+    fsStage: document.getElementById('fs-stage'),
+    fsImg: document.getElementById('fs-img'),
+    fsOverlayImg: document.getElementById('fs-overlay-img'),
+    fsGridOverlay: document.getElementById('fs-grid-overlay'),
+    fsLoader: document.getElementById('fs-loader'),
+    fsPrevBtn: document.getElementById('fs-prev-btn'),
+    fsNextBtn: document.getElementById('fs-next-btn'),
+    fsInstruction: document.getElementById('fs-instruction'),
 
     toast: document.getElementById('toast')
   };
@@ -4091,6 +4735,10 @@ textarea:focus-visible {
     }
     el.refMiniImg.src = state.tutorial.referenceImage || '';
     el.overlayImg.src = state.tutorial.referenceImage || '';
+    if (el.fsOverlayImg) el.fsOverlayImg.src = state.tutorial.referenceImage || '';
+    if (el.toggleOverlayBtn) {
+      el.toggleOverlayBtn.textContent = state.tutorial.fromChat ? 'Calque modèle' : 'Calque photo';
+    }
   }
 
   function renderStepStrip() {
@@ -4231,6 +4879,7 @@ textarea:focus-visible {
 
     renderLegend(step);
     applyOverlays();
+    if (state.fullscreenOpen) renderFullscreen();
   }
 
   function applyOverlays() {
@@ -4245,6 +4894,94 @@ textarea:focus-visible {
     el.overlayOpacityWrap.hidden = !state.overlayEnabled;
     el.overlayImg.style.opacity = state.overlayEnabled ? String(state.overlayOpacity / 100) : '0';
     el.overlayOpacityVal.textContent = state.overlayOpacity + ' %';
+
+    if (el.fsGridBtn) {
+      el.fsGridBtn.classList.toggle('is-active', state.gridEnabled);
+      el.fsGridBtn.setAttribute('aria-pressed', String(state.gridEnabled));
+    }
+    if (el.fsGridOverlay) {
+      el.fsGridOverlay.classList.toggle('is-visible', state.gridEnabled);
+      el.fsGridOverlay.classList.toggle('is-4x4', state.gridSize === 4);
+    }
+    if (el.fsOverlayBtn) {
+      el.fsOverlayBtn.classList.toggle('is-active', state.overlayEnabled);
+      el.fsOverlayBtn.setAttribute('aria-pressed', String(state.overlayEnabled));
+    }
+    if (el.fsOverlayImg) {
+      el.fsOverlayImg.style.opacity = state.overlayEnabled ? String(state.overlayOpacity / 100) : '0';
+    }
+  }
+
+  function renderFullscreen() {
+    if (!state.tutorial || !state.tutorial.steps.length || !el.fullscreenModal) return;
+    var total = state.tutorial.steps.length;
+    var idx = state.currentStepIndex;
+    var step = state.tutorial.steps[idx];
+
+    el.fsTitle.textContent = state.tutorial.subject;
+    el.fsStepBadge.textContent = (idx + 1) + ' / ' + total;
+    el.fsPrevBtn.disabled = idx === 0;
+    el.fsNextBtn.disabled = idx === total - 1;
+
+    el.fsInstruction.innerHTML = '';
+    var strong = document.createElement('strong');
+    strong.textContent = step.title + ' :';
+    el.fsInstruction.appendChild(strong);
+    el.fsInstruction.appendChild(document.createTextNode(step.instruction || 'Reproduisez les traits surlignés.'));
+
+    if (step.imageUrl) {
+      el.fsImg.src = step.imageUrl;
+      el.fsImg.style.visibility = 'visible';
+    } else {
+      el.fsImg.removeAttribute('src');
+      el.fsImg.style.visibility = 'hidden';
+    }
+    el.fsOverlayImg.src = state.tutorial.referenceImage || '';
+    el.fsLoader.hidden = !step.loading;
+
+    el.fsStage.classList.remove('is-zoom-15', 'is-zoom-20');
+    el.fsStageWrap.classList.toggle('is-zoomed', state.fsZoom > 1);
+    if (state.fsZoom === 1.5) {
+      el.fsStage.classList.add('is-zoom-15');
+      el.fsZoomBtn.textContent = '1,5×';
+    } else if (state.fsZoom === 2) {
+      el.fsStage.classList.add('is-zoom-20');
+      el.fsZoomBtn.textContent = '2×';
+    } else {
+      el.fsZoomBtn.textContent = '1×';
+    }
+    el.fsZoomBtn.classList.toggle('is-active', state.fsZoom > 1);
+    applyOverlays();
+  }
+
+  function openFullscreen() {
+    if (!state.tutorial || !state.tutorial.steps.length || !el.fullscreenModal) return;
+    state.fullscreenOpen = true;
+    state.fsZoom = 1;
+    el.fullscreenModal.hidden = false;
+    document.body.classList.add('is-fs-open');
+    renderFullscreen();
+    if (el.closeFullscreenBtn) el.closeFullscreenBtn.focus();
+  }
+
+  function closeFullscreen() {
+    if (!el.fullscreenModal) return;
+    state.fullscreenOpen = false;
+    state.fsZoom = 1;
+    el.fullscreenModal.hidden = true;
+    document.body.classList.remove('is-fs-open');
+    if (el.openFullscreenBtn) el.openFullscreenBtn.focus();
+  }
+
+  function cycleFullscreenZoom() {
+    if (state.fsZoom === 1) state.fsZoom = 1.5;
+    else if (state.fsZoom === 1.5) state.fsZoom = 2;
+    else state.fsZoom = 1;
+    renderFullscreen();
+    if (state.fsZoom > 1 && el.fsStageWrap) {
+      el.fsStageWrap.scrollLeft = Math.max(0, (el.fsStageWrap.scrollWidth - el.fsStageWrap.clientWidth) / 2);
+      el.fsStageWrap.scrollTop = Math.max(0, (el.fsStageWrap.scrollHeight - el.fsStageWrap.clientHeight) / 2);
+    }
   }
 
   function renderSheetView() {
@@ -4344,12 +5081,306 @@ textarea:focus-visible {
     syncSettingsUI();
   }
 
+  /* ==================== Onglets Photo / Chat IA ==================== */
+  function setSourceTab(tab) {
+    var next = tab === 'chat' ? 'chat' : 'photo';
+    state.sourceTab = next;
+    var isChat = next === 'chat';
+    if (el.sourceTabPhoto) {
+      el.sourceTabPhoto.classList.toggle('is-active', !isChat);
+      el.sourceTabPhoto.setAttribute('aria-selected', String(!isChat));
+    }
+    if (el.sourceTabChat) {
+      el.sourceTabChat.classList.toggle('is-active', isChat);
+      el.sourceTabChat.setAttribute('aria-selected', String(isChat));
+    }
+    if (el.sourcePhotoPane) el.sourcePhotoPane.hidden = isChat;
+    if (el.sourceChatPane) el.sourceChatPane.hidden = !isChat;
+    if (el.generateBtn) el.generateBtn.hidden = isChat;
+  }
+
+  function appendChatMessage(role, text, isError) {
+    if (!el.chatMessages) return;
+    var msg = document.createElement('div');
+    msg.className = 'chat-msg ' + (role === 'user' ? 'is-user' : 'is-ai') + (isError ? ' is-error' : '');
+    msg.textContent = text;
+    el.chatMessages.appendChild(msg);
+    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  }
+
+  function resetChat() {
+    state.chatHistory = [];
+    if (el.chatMessages) {
+      el.chatMessages.innerHTML =
+        '<div class="chat-msg is-ai">Nouveau sujet ! Dites-moi ce que vous voulez apprendre à dessiner (ex. « un dragon mignon » ou « un renard endormi »). Je vous préparerai toutes les étapes !</div>';
+    }
+    if (el.chatInput) {
+      el.chatInput.value = '';
+      el.chatInput.focus();
+    }
+    setStatus(el.statusBanner, '', '');
+  }
+
+  function isFollowUpAdjustment(text, prevSubject) {
+    if (!prevSubject) return false;
+    var t = String(text || '').toLowerCase();
+    if (/(ajoute|enl[eè]ve|retire|change|modifie|agrandis|rapetisse|plus grand|plus petit|plus simple|chapeau|lunette|cape|[eé]p[eé]e|sourire|yeux|aile|queue|bouclier|casque|mieux|corrige|refais|moustache|oreille|patte|couronne|fleur)/i.test(t)) {
+      return true;
+    }
+    var words = String(prevSubject).toLowerCase().split(/[^a-zàâäéèêëïîôöùûüç0-9]+/).filter(function (w) { return w.length >= 4; });
+    return words.some(function (w) { return t.indexOf(w) !== -1; });
+  }
+
   /* ==================== Pipeline de génération IA ==================== */
   function setGeneratingUI(active) {
     state.isGenerating = active;
     el.generateBtn.disabled = active;
     el.cancelBtn.hidden = !active;
     el.regenStepBtn.disabled = active;
+    if (el.chatSendBtn) el.chatSendBtn.disabled = active;
+    if (el.chatResetBtn) el.chatResetBtn.disabled = active;
+    Array.prototype.forEach.call(document.querySelectorAll('.chat-chip'), function (chip) {
+      chip.disabled = active;
+    });
+  }
+
+  async function sendChatMessage(rawText) {
+    if (state.isGenerating) return;
+    var text = String(rawText || '').trim();
+    if (!text) return;
+
+    var apiKey = getActiveApiKey();
+    if (!apiKey) {
+      if (el.chatInput) el.chatInput.value = text;
+      openApiModal();
+      setStatus(el.apiTestStatus, 'info', 'Ajoutez votre clé API pour discuter avec l’IA et générer vos étapes.');
+      return;
+    }
+
+    appendChatMessage('user', text);
+    if (el.chatInput) el.chatInput.value = '';
+
+    var priorHistory = state.chatHistory.slice(-6);
+    var prevChatTutorial = state.tutorial && !state.tutorial.isDemo && state.tutorial.fromChat ? state.tutorial : null;
+    var currentSubject = prevChatTutorial ? prevChatTutorial.subject : '';
+    var followUp = isFollowUpAdjustment(text, currentSubject);
+    var previousLayers = followUp && prevChatTutorial && Array.isArray(prevChatTutorial.rawLayers)
+      ? prevChatTutorial.rawLayers
+      : null;
+
+    var provider = state.settings.provider;
+    var visionModel = state.settings.visionModels[provider];
+    var imageModel = state.settings.imageModels[provider];
+    var numSteps = state.settings.numSteps;
+    var difficulty = state.settings.difficulty;
+    var highlightColor = state.settings.highlightColor;
+
+    var controller = new AbortController();
+    state.abortController = controller;
+    setGeneratingUI(true);
+    setStatus(el.statusBanner, '', '');
+    setProgress(8, 'Phase 1/2 : Conception du dessin…', 'L’IA imagine votre sujet en ' + numSteps + ' étapes pédagogiques.');
+
+    try {
+      var plan = await window.CroquisAI.planDrawingSteps({
+        provider: provider,
+        apiKey: apiKey,
+        visionModel: visionModel,
+        textPrompt: text,
+        chatHistory: priorHistory,
+        currentSubject: currentSubject,
+        numSteps: numSteps,
+        difficulty: difficulty,
+        highlightColor: highlightColor,
+        signal: controller.signal,
+        onStatus: function (msg) {
+          setProgress(10, 'Phase 1/2 : Conception du dessin…', msg);
+        }
+      });
+
+      state.tutorial = {
+        id: 'ai_chat_' + Date.now(),
+        isDemo: false,
+        fromChat: true,
+        renderMode: state.settings.renderMode,
+        subject: plan.subject,
+        subjectCategory: plan.subjectCategory,
+        proportionTip: plan.proportionTip,
+        referenceImage: '',
+        originalImage: null,
+        highlightColor: highlightColor,
+        difficulty: difficulty,
+        provider: provider,
+        visionModel: visionModel,
+        imageModel: imageModel,
+        steps: plan.steps.map(function (s, idx) {
+          return Object.assign({}, s, { loading: idx === 0 });
+        })
+      };
+      state.currentStepIndex = 0;
+      renderAll();
+
+      var total = state.tutorial.steps.length;
+      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
+      var fellBackFromImageQuota = false;
+
+      if (activeMode === 'image') {
+        var previousImage = null;
+        for (var i = 0; i < total; i++) {
+          var step = state.tutorial.steps[i];
+          step.loading = true;
+          state.currentStepIndex = i;
+          renderStepStrip();
+          renderCurrentStep();
+
+          var pct = 18 + (i / total) * 80;
+          setProgress(
+            pct,
+            'Phase 2/2 : Dessin HD de l’étape ' + (i + 1) + ' / ' + total,
+            step.title
+          );
+
+          try {
+            var imgResult = await window.CroquisAI.generateStepImage({
+              provider: provider,
+              apiKey: apiKey,
+              imageModel: imageModel,
+              originalImage: null,
+              previousStepImage: previousImage,
+              subject: plan.subject,
+              stepPlan: step,
+              stepIndex: i,
+              totalSteps: total,
+              highlightColor: highlightColor,
+              difficulty: difficulty,
+              signal: controller.signal,
+              onStatus: function (msg) {
+                setProgress(pct, 'Phase 2/2 : Dessin HD de l’étape ' + (i + 1) + ' / ' + total, msg);
+              }
+            });
+
+            step.loading = false;
+            step.imageUrl = imgResult.dataUrl;
+            step.imageBase64 = imgResult.base64;
+            step.imageMimeType = imgResult.mimeType;
+
+            previousImage = imgResult.base64
+              ? { base64: imgResult.base64, mimeType: imgResult.mimeType || 'image/png' }
+              : null;
+
+            renderStepStrip();
+            renderCurrentStep();
+            if (state.viewMode === 'sheet') renderSheetView();
+          } catch (imgErr) {
+            if (i === 0 && window.CroquisAI.isFreeTierImageQuotaError(imgErr && imgErr.message)) {
+              fellBackFromImageQuota = true;
+              activeMode = 'vector';
+              state.tutorial.renderMode = 'vector';
+              step.loading = false;
+              break;
+            }
+            throw imgErr;
+          }
+        }
+      }
+
+      if (activeMode === 'vector') {
+        state.tutorial.steps.forEach(function (s) { s.loading = true; });
+        renderStepStrip();
+        renderCurrentStep();
+        setProgress(
+          45,
+          'Phase 2/2 : Dessin vectoriel IA…',
+          fellBackFromImageQuota
+            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers le mode Vectoriel IA gratuit…'
+            : 'Création des ' + total + ' calques de dessin progressifs (gratuit).'
+        );
+
+        var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
+          provider: provider,
+          apiKey: apiKey,
+          visionModel: visionModel,
+          originalImage: null,
+          textPrompt: text,
+          previousLayers: previousLayers,
+          extraNote: previousLayers ? text : '',
+          plan: plan,
+          highlightColor: highlightColor,
+          difficulty: difficulty,
+          signal: controller.signal,
+          onStatus: function (msg) {
+            setProgress(55, 'Phase 2/2 : Dessin vectoriel IA…', msg);
+          }
+        });
+
+        state.tutorial.rawLayers = vecResult.rawLayers;
+        state.tutorial.steps.forEach(function (s, idx) {
+          var vImg = vecResult.stepImages[idx];
+          s.loading = false;
+          s.imageUrl = vImg ? vImg.dataUrl : null;
+          s.imageBase64 = null;
+          s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
+        });
+      }
+
+      // En mode chat (sans photo), le dessin final sert de calque modèle
+      var finalStep = state.tutorial.steps[state.tutorial.steps.length - 1];
+      if (finalStep && finalStep.imageUrl) {
+        state.tutorial.referenceImage = finalStep.imageUrl;
+      }
+
+      var reply = plan.assistantReply || ('Voilà ! J’ai préparé « ' + plan.subject + ' » en ' + total + ' étapes. Vous pouvez utiliser « Plein écran » pour recopier confortablement, ou me demander une modification !');
+      state.chatHistory.push({ role: 'user', text: text });
+      state.chatHistory.push({ role: 'assistant', text: reply });
+      if (state.chatHistory.length > 12) {
+        state.chatHistory = state.chatHistory.slice(-12);
+      }
+      appendChatMessage('ai', reply);
+
+      setProgress(100, 'Terminé !', 'Votre tutoriel « ' + plan.subject + ' » est prêt.');
+      if (fellBackFromImageQuota) {
+        setStatus(
+          el.statusBanner,
+          'info',
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre dessin a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+        );
+      } else {
+        setStatus(
+          el.statusBanner,
+          'success',
+          'Tutoriel généré depuis le chat en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' !'
+        );
+      }
+
+      state.currentStepIndex = 0;
+      renderHeaderInfo();
+      renderStepStrip();
+      renderCurrentStep();
+      renderSheetView();
+      setTimeout(hideProgress, 2400);
+
+      if (window.innerWidth <= 960 && el.studioSection && typeof el.studioSection.scrollIntoView === 'function') {
+        el.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (err) {
+      if (state.tutorial && state.tutorial.steps) {
+        state.tutorial.steps.forEach(function (s) { s.loading = false; });
+        renderStepStrip();
+        renderCurrentStep();
+      }
+      hideProgress();
+      if (err && err.name === 'AbortError') {
+        appendChatMessage('ai', 'Génération annulée.');
+        setStatus(el.statusBanner, 'info', 'Génération annulée.');
+      } else {
+        var errMsg = (err && err.message) || 'Une erreur est survenue pendant la génération.';
+        appendChatMessage('ai', errMsg, true);
+        setStatus(el.statusBanner, 'error', errMsg);
+      }
+    } finally {
+      state.abortController = null;
+      setGeneratingUI(false);
+    }
   }
 
   async function startGeneration() {
@@ -4582,6 +5613,7 @@ textarea:focus-visible {
           apiKey: apiKey,
           visionModel: state.settings.visionModels[state.settings.provider],
           originalImage: state.tutorial.originalImage,
+          previousLayers: state.tutorial.rawLayers || null,
           plan: {
             subject: state.tutorial.subject,
             steps: state.tutorial.steps
@@ -4601,6 +5633,13 @@ textarea:focus-visible {
           s.imageBase64 = null;
           s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
         });
+        if (state.tutorial.fromChat) {
+          var lastVec = state.tutorial.steps[state.tutorial.steps.length - 1];
+          if (lastVec && lastVec.imageUrl) {
+            state.tutorial.referenceImage = lastVec.imageUrl;
+            renderHeaderInfo();
+          }
+        }
         el.regenNote.value = '';
         showToast('Dessin vectoriel affiné sur toutes les étapes !');
       } else {
@@ -4615,6 +5654,7 @@ textarea:focus-visible {
           imageModel: state.settings.imageModels[state.settings.provider],
           originalImage: state.tutorial.originalImage,
           previousStepImage: previousImage,
+          subject: state.tutorial.subject,
           stepPlan: step,
           stepIndex: idx,
           totalSteps: state.tutorial.steps.length,
@@ -4630,6 +5670,10 @@ textarea:focus-visible {
         step.imageUrl = imgResult.dataUrl;
         step.imageBase64 = imgResult.base64;
         step.imageMimeType = imgResult.mimeType;
+        if (state.tutorial.fromChat && idx === state.tutorial.steps.length - 1 && step.imageUrl) {
+          state.tutorial.referenceImage = step.imageUrl;
+          renderHeaderInfo();
+        }
         el.regenNote.value = '';
         showToast('Étape ' + (idx + 1) + ' régénérée !');
       }
@@ -5079,6 +6123,36 @@ textarea:focus-visible {
     });
     el.regenStepBtn.addEventListener('click', regenerateCurrentStep);
 
+    // Onglets Photo / Chat IA
+    if (el.sourceTabPhoto) {
+      el.sourceTabPhoto.addEventListener('click', function () { setSourceTab('photo'); });
+    }
+    if (el.sourceTabChat) {
+      el.sourceTabChat.addEventListener('click', function () { setSourceTab('chat'); });
+    }
+    if (el.chatResetBtn) {
+      el.chatResetBtn.addEventListener('click', resetChat);
+    }
+    if (el.chatForm) {
+      el.chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sendChatMessage(el.chatInput ? el.chatInput.value : '');
+      });
+    }
+    if (el.chatInput) {
+      el.chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendChatMessage(el.chatInput.value);
+        }
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.chat-chip'), function (chip) {
+      chip.addEventListener('click', function () {
+        sendChatMessage(chip.dataset.prompt || chip.textContent || '');
+      });
+    });
+
     // Onglets de vue
     el.tabStep.addEventListener('click', function () { setViewMode('step'); });
     el.tabSheet.addEventListener('click', function () { setViewMode('sheet'); });
@@ -5109,6 +6183,47 @@ textarea:focus-visible {
       applyOverlays();
     });
 
+    // Plein écran
+    if (el.openFullscreenBtn) {
+      el.openFullscreenBtn.addEventListener('click', openFullscreen);
+    }
+    if (el.closeFullscreenBtn) {
+      el.closeFullscreenBtn.addEventListener('click', closeFullscreen);
+    }
+    if (el.fsGridBtn) {
+      el.fsGridBtn.addEventListener('click', function () {
+        state.gridEnabled = !state.gridEnabled;
+        applyOverlays();
+      });
+    }
+    if (el.fsOverlayBtn) {
+      el.fsOverlayBtn.addEventListener('click', function () {
+        state.overlayEnabled = !state.overlayEnabled;
+        applyOverlays();
+      });
+    }
+    if (el.fsZoomBtn) {
+      el.fsZoomBtn.addEventListener('click', cycleFullscreenZoom);
+    }
+    if (el.fsPrevBtn) {
+      el.fsPrevBtn.addEventListener('click', function () {
+        if (state.currentStepIndex > 0) {
+          state.currentStepIndex--;
+          renderCurrentStep();
+          renderStepStrip();
+        }
+      });
+    }
+    if (el.fsNextBtn) {
+      el.fsNextBtn.addEventListener('click', function () {
+        if (state.tutorial && state.currentStepIndex < state.tutorial.steps.length - 1) {
+          state.currentStepIndex++;
+          renderCurrentStep();
+          renderStepStrip();
+        }
+      });
+    }
+
     // Navigation étapes
     el.prevStepBtn.addEventListener('click', function () {
       if (state.currentStepIndex > 0) {
@@ -5125,7 +6240,7 @@ textarea:focus-visible {
       }
     });
 
-    // Swipe tactile sur la feuille de croquis
+    // Swipe tactile sur la feuille de croquis (normale & plein écran quand zoom 1x)
     var touchStartX = 0;
     var touchStartY = 0;
     el.sketchStage.addEventListener('touchstart', function (e) {
@@ -5151,15 +6266,50 @@ textarea:focus-visible {
       }
     }, { passive: true });
 
+    if (el.fsStage) {
+      var fsTouchStartX = 0;
+      var fsTouchStartY = 0;
+      el.fsStage.addEventListener('touchstart', function (e) {
+        if (state.fsZoom !== 1) return;
+        if (e.touches && e.touches[0]) {
+          fsTouchStartX = e.touches[0].clientX;
+          fsTouchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      el.fsStage.addEventListener('touchend', function (e) {
+        if (state.fsZoom !== 1) return;
+        if (!e.changedTouches || !e.changedTouches[0] || !state.tutorial) return;
+        var dx = e.changedTouches[0].clientX - fsTouchStartX;
+        var dy = e.changedTouches[0].clientY - fsTouchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && state.currentStepIndex < state.tutorial.steps.length - 1) {
+            state.currentStepIndex++;
+            renderCurrentStep();
+            renderStepStrip();
+          } else if (dx > 0 && state.currentStepIndex > 0) {
+            state.currentStepIndex--;
+            renderCurrentStep();
+            renderStepStrip();
+          }
+        }
+      }, { passive: true });
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !el.apiModal.hidden) {
-        closeApiModal();
-        return;
+      if (e.key === 'Escape') {
+        if (state.fullscreenOpen) {
+          closeFullscreen();
+          return;
+        }
+        if (!el.apiModal.hidden) {
+          closeApiModal();
+          return;
+        }
       }
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden) return;
-      if (state.viewMode !== 'step' || !state.tutorial) return;
+      if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
       if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {
         state.currentStepIndex--;

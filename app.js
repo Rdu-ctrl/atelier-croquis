@@ -82,7 +82,11 @@
     overlayOpacity: 35,
     isGenerating: false,
     abortController: null,
-    modalProvider: 'gemini'
+    modalProvider: 'gemini',
+    sourceTab: 'photo', // 'photo' | 'chat'
+    chatHistory: [], // [{ role: 'user' | 'assistant', text: string }]
+    fullscreenOpen: false,
+    fsZoom: 1
   };
 
   /* ==================== Références DOM ==================== */
@@ -90,6 +94,18 @@
     openApiBtn: document.getElementById('open-api-btn'),
     apiDot: document.getElementById('api-dot'),
     apiBtnLabel: document.getElementById('api-btn-label'),
+
+    sourceModeGroup: document.getElementById('source-mode-group'),
+    sourceTabPhoto: document.getElementById('source-tab-photo'),
+    sourceTabChat: document.getElementById('source-tab-chat'),
+    sourcePhotoPane: document.getElementById('source-photo-pane'),
+    sourceChatPane: document.getElementById('source-chat-pane'),
+
+    chatResetBtn: document.getElementById('chat-reset-btn'),
+    chatMessages: document.getElementById('chat-messages'),
+    chatForm: document.getElementById('chat-form'),
+    chatInput: document.getElementById('chat-input'),
+    chatSendBtn: document.getElementById('chat-send-btn'),
 
     dropZone: document.getElementById('drop-zone'),
     pickFileBtn: document.getElementById('pick-file-btn'),
@@ -121,6 +137,7 @@
 
     demoList: document.getElementById('demo-list'),
 
+    studioSection: document.querySelector('.studio'),
     subjectTitle: document.getElementById('subject-title'),
     modeTag: document.getElementById('mode-tag'),
     proportionTip: document.getElementById('proportion-tip'),
@@ -142,6 +159,7 @@
     overlayOpacity: document.getElementById('overlay-opacity'),
     overlayOpacityVal: document.getElementById('overlay-opacity-val'),
     stepPhaseInline: document.getElementById('step-phase-inline'),
+    openFullscreenBtn: document.getElementById('open-fullscreen-btn'),
 
     sketchStage: document.getElementById('sketch-stage'),
     stageImg: document.getElementById('stage-img'),
@@ -183,6 +201,23 @@
     clearApiBtn: document.getElementById('clear-api-btn'),
     testApiBtn: document.getElementById('test-api-btn'),
     saveApiBtn: document.getElementById('save-api-btn'),
+
+    fullscreenModal: document.getElementById('fullscreen-modal'),
+    fsTitle: document.getElementById('fs-title'),
+    fsStepBadge: document.getElementById('fs-step-badge'),
+    fsGridBtn: document.getElementById('fs-grid-btn'),
+    fsOverlayBtn: document.getElementById('fs-overlay-btn'),
+    fsZoomBtn: document.getElementById('fs-zoom-btn'),
+    closeFullscreenBtn: document.getElementById('close-fullscreen-btn'),
+    fsStageWrap: document.getElementById('fs-stage-wrap'),
+    fsStage: document.getElementById('fs-stage'),
+    fsImg: document.getElementById('fs-img'),
+    fsOverlayImg: document.getElementById('fs-overlay-img'),
+    fsGridOverlay: document.getElementById('fs-grid-overlay'),
+    fsLoader: document.getElementById('fs-loader'),
+    fsPrevBtn: document.getElementById('fs-prev-btn'),
+    fsNextBtn: document.getElementById('fs-next-btn'),
+    fsInstruction: document.getElementById('fs-instruction'),
 
     toast: document.getElementById('toast')
   };
@@ -358,6 +393,10 @@
     }
     el.refMiniImg.src = state.tutorial.referenceImage || '';
     el.overlayImg.src = state.tutorial.referenceImage || '';
+    if (el.fsOverlayImg) el.fsOverlayImg.src = state.tutorial.referenceImage || '';
+    if (el.toggleOverlayBtn) {
+      el.toggleOverlayBtn.textContent = state.tutorial.fromChat ? 'Calque modèle' : 'Calque photo';
+    }
   }
 
   function renderStepStrip() {
@@ -498,6 +537,7 @@
 
     renderLegend(step);
     applyOverlays();
+    if (state.fullscreenOpen) renderFullscreen();
   }
 
   function applyOverlays() {
@@ -512,6 +552,94 @@
     el.overlayOpacityWrap.hidden = !state.overlayEnabled;
     el.overlayImg.style.opacity = state.overlayEnabled ? String(state.overlayOpacity / 100) : '0';
     el.overlayOpacityVal.textContent = state.overlayOpacity + ' %';
+
+    if (el.fsGridBtn) {
+      el.fsGridBtn.classList.toggle('is-active', state.gridEnabled);
+      el.fsGridBtn.setAttribute('aria-pressed', String(state.gridEnabled));
+    }
+    if (el.fsGridOverlay) {
+      el.fsGridOverlay.classList.toggle('is-visible', state.gridEnabled);
+      el.fsGridOverlay.classList.toggle('is-4x4', state.gridSize === 4);
+    }
+    if (el.fsOverlayBtn) {
+      el.fsOverlayBtn.classList.toggle('is-active', state.overlayEnabled);
+      el.fsOverlayBtn.setAttribute('aria-pressed', String(state.overlayEnabled));
+    }
+    if (el.fsOverlayImg) {
+      el.fsOverlayImg.style.opacity = state.overlayEnabled ? String(state.overlayOpacity / 100) : '0';
+    }
+  }
+
+  function renderFullscreen() {
+    if (!state.tutorial || !state.tutorial.steps.length || !el.fullscreenModal) return;
+    var total = state.tutorial.steps.length;
+    var idx = state.currentStepIndex;
+    var step = state.tutorial.steps[idx];
+
+    el.fsTitle.textContent = state.tutorial.subject;
+    el.fsStepBadge.textContent = (idx + 1) + ' / ' + total;
+    el.fsPrevBtn.disabled = idx === 0;
+    el.fsNextBtn.disabled = idx === total - 1;
+
+    el.fsInstruction.innerHTML = '';
+    var strong = document.createElement('strong');
+    strong.textContent = step.title + ' :';
+    el.fsInstruction.appendChild(strong);
+    el.fsInstruction.appendChild(document.createTextNode(step.instruction || 'Reproduisez les traits surlignés.'));
+
+    if (step.imageUrl) {
+      el.fsImg.src = step.imageUrl;
+      el.fsImg.style.visibility = 'visible';
+    } else {
+      el.fsImg.removeAttribute('src');
+      el.fsImg.style.visibility = 'hidden';
+    }
+    el.fsOverlayImg.src = state.tutorial.referenceImage || '';
+    el.fsLoader.hidden = !step.loading;
+
+    el.fsStage.classList.remove('is-zoom-15', 'is-zoom-20');
+    el.fsStageWrap.classList.toggle('is-zoomed', state.fsZoom > 1);
+    if (state.fsZoom === 1.5) {
+      el.fsStage.classList.add('is-zoom-15');
+      el.fsZoomBtn.textContent = '1,5×';
+    } else if (state.fsZoom === 2) {
+      el.fsStage.classList.add('is-zoom-20');
+      el.fsZoomBtn.textContent = '2×';
+    } else {
+      el.fsZoomBtn.textContent = '1×';
+    }
+    el.fsZoomBtn.classList.toggle('is-active', state.fsZoom > 1);
+    applyOverlays();
+  }
+
+  function openFullscreen() {
+    if (!state.tutorial || !state.tutorial.steps.length || !el.fullscreenModal) return;
+    state.fullscreenOpen = true;
+    state.fsZoom = 1;
+    el.fullscreenModal.hidden = false;
+    document.body.classList.add('is-fs-open');
+    renderFullscreen();
+    if (el.closeFullscreenBtn) el.closeFullscreenBtn.focus();
+  }
+
+  function closeFullscreen() {
+    if (!el.fullscreenModal) return;
+    state.fullscreenOpen = false;
+    state.fsZoom = 1;
+    el.fullscreenModal.hidden = true;
+    document.body.classList.remove('is-fs-open');
+    if (el.openFullscreenBtn) el.openFullscreenBtn.focus();
+  }
+
+  function cycleFullscreenZoom() {
+    if (state.fsZoom === 1) state.fsZoom = 1.5;
+    else if (state.fsZoom === 1.5) state.fsZoom = 2;
+    else state.fsZoom = 1;
+    renderFullscreen();
+    if (state.fsZoom > 1 && el.fsStageWrap) {
+      el.fsStageWrap.scrollLeft = Math.max(0, (el.fsStageWrap.scrollWidth - el.fsStageWrap.clientWidth) / 2);
+      el.fsStageWrap.scrollTop = Math.max(0, (el.fsStageWrap.scrollHeight - el.fsStageWrap.clientHeight) / 2);
+    }
   }
 
   function renderSheetView() {
@@ -611,12 +739,306 @@
     syncSettingsUI();
   }
 
+  /* ==================== Onglets Photo / Chat IA ==================== */
+  function setSourceTab(tab) {
+    var next = tab === 'chat' ? 'chat' : 'photo';
+    state.sourceTab = next;
+    var isChat = next === 'chat';
+    if (el.sourceTabPhoto) {
+      el.sourceTabPhoto.classList.toggle('is-active', !isChat);
+      el.sourceTabPhoto.setAttribute('aria-selected', String(!isChat));
+    }
+    if (el.sourceTabChat) {
+      el.sourceTabChat.classList.toggle('is-active', isChat);
+      el.sourceTabChat.setAttribute('aria-selected', String(isChat));
+    }
+    if (el.sourcePhotoPane) el.sourcePhotoPane.hidden = isChat;
+    if (el.sourceChatPane) el.sourceChatPane.hidden = !isChat;
+    if (el.generateBtn) el.generateBtn.hidden = isChat;
+  }
+
+  function appendChatMessage(role, text, isError) {
+    if (!el.chatMessages) return;
+    var msg = document.createElement('div');
+    msg.className = 'chat-msg ' + (role === 'user' ? 'is-user' : 'is-ai') + (isError ? ' is-error' : '');
+    msg.textContent = text;
+    el.chatMessages.appendChild(msg);
+    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  }
+
+  function resetChat() {
+    state.chatHistory = [];
+    if (el.chatMessages) {
+      el.chatMessages.innerHTML =
+        '<div class="chat-msg is-ai">Nouveau sujet ! Dites-moi ce que vous voulez apprendre à dessiner (ex. « un dragon mignon » ou « un renard endormi »). Je vous préparerai toutes les étapes !</div>';
+    }
+    if (el.chatInput) {
+      el.chatInput.value = '';
+      el.chatInput.focus();
+    }
+    setStatus(el.statusBanner, '', '');
+  }
+
+  function isFollowUpAdjustment(text, prevSubject) {
+    if (!prevSubject) return false;
+    var t = String(text || '').toLowerCase();
+    if (/(ajoute|enl[eè]ve|retire|change|modifie|agrandis|rapetisse|plus grand|plus petit|plus simple|chapeau|lunette|cape|[eé]p[eé]e|sourire|yeux|aile|queue|bouclier|casque|mieux|corrige|refais|moustache|oreille|patte|couronne|fleur)/i.test(t)) {
+      return true;
+    }
+    var words = String(prevSubject).toLowerCase().split(/[^a-zàâäéèêëïîôöùûüç0-9]+/).filter(function (w) { return w.length >= 4; });
+    return words.some(function (w) { return t.indexOf(w) !== -1; });
+  }
+
   /* ==================== Pipeline de génération IA ==================== */
   function setGeneratingUI(active) {
     state.isGenerating = active;
     el.generateBtn.disabled = active;
     el.cancelBtn.hidden = !active;
     el.regenStepBtn.disabled = active;
+    if (el.chatSendBtn) el.chatSendBtn.disabled = active;
+    if (el.chatResetBtn) el.chatResetBtn.disabled = active;
+    Array.prototype.forEach.call(document.querySelectorAll('.chat-chip'), function (chip) {
+      chip.disabled = active;
+    });
+  }
+
+  async function sendChatMessage(rawText) {
+    if (state.isGenerating) return;
+    var text = String(rawText || '').trim();
+    if (!text) return;
+
+    var apiKey = getActiveApiKey();
+    if (!apiKey) {
+      if (el.chatInput) el.chatInput.value = text;
+      openApiModal();
+      setStatus(el.apiTestStatus, 'info', 'Ajoutez votre clé API pour discuter avec l’IA et générer vos étapes.');
+      return;
+    }
+
+    appendChatMessage('user', text);
+    if (el.chatInput) el.chatInput.value = '';
+
+    var priorHistory = state.chatHistory.slice(-6);
+    var prevChatTutorial = state.tutorial && !state.tutorial.isDemo && state.tutorial.fromChat ? state.tutorial : null;
+    var currentSubject = prevChatTutorial ? prevChatTutorial.subject : '';
+    var followUp = isFollowUpAdjustment(text, currentSubject);
+    var previousLayers = followUp && prevChatTutorial && Array.isArray(prevChatTutorial.rawLayers)
+      ? prevChatTutorial.rawLayers
+      : null;
+
+    var provider = state.settings.provider;
+    var visionModel = state.settings.visionModels[provider];
+    var imageModel = state.settings.imageModels[provider];
+    var numSteps = state.settings.numSteps;
+    var difficulty = state.settings.difficulty;
+    var highlightColor = state.settings.highlightColor;
+
+    var controller = new AbortController();
+    state.abortController = controller;
+    setGeneratingUI(true);
+    setStatus(el.statusBanner, '', '');
+    setProgress(8, 'Phase 1/2 : Conception du dessin…', 'L’IA imagine votre sujet en ' + numSteps + ' étapes pédagogiques.');
+
+    try {
+      var plan = await window.CroquisAI.planDrawingSteps({
+        provider: provider,
+        apiKey: apiKey,
+        visionModel: visionModel,
+        textPrompt: text,
+        chatHistory: priorHistory,
+        currentSubject: currentSubject,
+        numSteps: numSteps,
+        difficulty: difficulty,
+        highlightColor: highlightColor,
+        signal: controller.signal,
+        onStatus: function (msg) {
+          setProgress(10, 'Phase 1/2 : Conception du dessin…', msg);
+        }
+      });
+
+      state.tutorial = {
+        id: 'ai_chat_' + Date.now(),
+        isDemo: false,
+        fromChat: true,
+        renderMode: state.settings.renderMode,
+        subject: plan.subject,
+        subjectCategory: plan.subjectCategory,
+        proportionTip: plan.proportionTip,
+        referenceImage: '',
+        originalImage: null,
+        highlightColor: highlightColor,
+        difficulty: difficulty,
+        provider: provider,
+        visionModel: visionModel,
+        imageModel: imageModel,
+        steps: plan.steps.map(function (s, idx) {
+          return Object.assign({}, s, { loading: idx === 0 });
+        })
+      };
+      state.currentStepIndex = 0;
+      renderAll();
+
+      var total = state.tutorial.steps.length;
+      var activeMode = state.settings.renderMode === 'image' ? 'image' : 'vector';
+      var fellBackFromImageQuota = false;
+
+      if (activeMode === 'image') {
+        var previousImage = null;
+        for (var i = 0; i < total; i++) {
+          var step = state.tutorial.steps[i];
+          step.loading = true;
+          state.currentStepIndex = i;
+          renderStepStrip();
+          renderCurrentStep();
+
+          var pct = 18 + (i / total) * 80;
+          setProgress(
+            pct,
+            'Phase 2/2 : Dessin HD de l’étape ' + (i + 1) + ' / ' + total,
+            step.title
+          );
+
+          try {
+            var imgResult = await window.CroquisAI.generateStepImage({
+              provider: provider,
+              apiKey: apiKey,
+              imageModel: imageModel,
+              originalImage: null,
+              previousStepImage: previousImage,
+              subject: plan.subject,
+              stepPlan: step,
+              stepIndex: i,
+              totalSteps: total,
+              highlightColor: highlightColor,
+              difficulty: difficulty,
+              signal: controller.signal,
+              onStatus: function (msg) {
+                setProgress(pct, 'Phase 2/2 : Dessin HD de l’étape ' + (i + 1) + ' / ' + total, msg);
+              }
+            });
+
+            step.loading = false;
+            step.imageUrl = imgResult.dataUrl;
+            step.imageBase64 = imgResult.base64;
+            step.imageMimeType = imgResult.mimeType;
+
+            previousImage = imgResult.base64
+              ? { base64: imgResult.base64, mimeType: imgResult.mimeType || 'image/png' }
+              : null;
+
+            renderStepStrip();
+            renderCurrentStep();
+            if (state.viewMode === 'sheet') renderSheetView();
+          } catch (imgErr) {
+            if (i === 0 && window.CroquisAI.isFreeTierImageQuotaError(imgErr && imgErr.message)) {
+              fellBackFromImageQuota = true;
+              activeMode = 'vector';
+              state.tutorial.renderMode = 'vector';
+              step.loading = false;
+              break;
+            }
+            throw imgErr;
+          }
+        }
+      }
+
+      if (activeMode === 'vector') {
+        state.tutorial.steps.forEach(function (s) { s.loading = true; });
+        renderStepStrip();
+        renderCurrentStep();
+        setProgress(
+          45,
+          'Phase 2/2 : Dessin vectoriel IA…',
+          fellBackFromImageQuota
+            ? 'Quota image HD absent sur l’offre gratuite — bascule automatique vers le mode Vectoriel IA gratuit…'
+            : 'Création des ' + total + ' calques de dessin progressifs (gratuit).'
+        );
+
+        var vecResult = await window.CroquisAI.generateVectorDrawingSteps({
+          provider: provider,
+          apiKey: apiKey,
+          visionModel: visionModel,
+          originalImage: null,
+          textPrompt: text,
+          previousLayers: previousLayers,
+          extraNote: previousLayers ? text : '',
+          plan: plan,
+          highlightColor: highlightColor,
+          difficulty: difficulty,
+          signal: controller.signal,
+          onStatus: function (msg) {
+            setProgress(55, 'Phase 2/2 : Dessin vectoriel IA…', msg);
+          }
+        });
+
+        state.tutorial.rawLayers = vecResult.rawLayers;
+        state.tutorial.steps.forEach(function (s, idx) {
+          var vImg = vecResult.stepImages[idx];
+          s.loading = false;
+          s.imageUrl = vImg ? vImg.dataUrl : null;
+          s.imageBase64 = null;
+          s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
+        });
+      }
+
+      // En mode chat (sans photo), le dessin final sert de calque modèle
+      var finalStep = state.tutorial.steps[state.tutorial.steps.length - 1];
+      if (finalStep && finalStep.imageUrl) {
+        state.tutorial.referenceImage = finalStep.imageUrl;
+      }
+
+      var reply = plan.assistantReply || ('Voilà ! J’ai préparé « ' + plan.subject + ' » en ' + total + ' étapes. Vous pouvez utiliser « Plein écran » pour recopier confortablement, ou me demander une modification !');
+      state.chatHistory.push({ role: 'user', text: text });
+      state.chatHistory.push({ role: 'assistant', text: reply });
+      if (state.chatHistory.length > 12) {
+        state.chatHistory = state.chatHistory.slice(-12);
+      }
+      appendChatMessage('ai', reply);
+
+      setProgress(100, 'Terminé !', 'Votre tutoriel « ' + plan.subject + ' » est prêt.');
+      if (fellBackFromImageQuota) {
+        setStatus(
+          el.statusBanner,
+          'info',
+          'Le mode Image HD n’est pas inclus dans l’offre gratuite Google Gemini (limit: 0). Votre dessin a été généré automatiquement en mode Vectoriel IA (Gratuit) !'
+        );
+      } else {
+        setStatus(
+          el.statusBanner,
+          'success',
+          'Tutoriel généré depuis le chat en mode ' + (activeMode === 'vector' ? 'Vectoriel IA (Gratuit)' : 'Image HD') + ' !'
+        );
+      }
+
+      state.currentStepIndex = 0;
+      renderHeaderInfo();
+      renderStepStrip();
+      renderCurrentStep();
+      renderSheetView();
+      setTimeout(hideProgress, 2400);
+
+      if (window.innerWidth <= 960 && el.studioSection && typeof el.studioSection.scrollIntoView === 'function') {
+        el.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (err) {
+      if (state.tutorial && state.tutorial.steps) {
+        state.tutorial.steps.forEach(function (s) { s.loading = false; });
+        renderStepStrip();
+        renderCurrentStep();
+      }
+      hideProgress();
+      if (err && err.name === 'AbortError') {
+        appendChatMessage('ai', 'Génération annulée.');
+        setStatus(el.statusBanner, 'info', 'Génération annulée.');
+      } else {
+        var errMsg = (err && err.message) || 'Une erreur est survenue pendant la génération.';
+        appendChatMessage('ai', errMsg, true);
+        setStatus(el.statusBanner, 'error', errMsg);
+      }
+    } finally {
+      state.abortController = null;
+      setGeneratingUI(false);
+    }
   }
 
   async function startGeneration() {
@@ -849,6 +1271,7 @@
           apiKey: apiKey,
           visionModel: state.settings.visionModels[state.settings.provider],
           originalImage: state.tutorial.originalImage,
+          previousLayers: state.tutorial.rawLayers || null,
           plan: {
             subject: state.tutorial.subject,
             steps: state.tutorial.steps
@@ -868,6 +1291,13 @@
           s.imageBase64 = null;
           s.imageMimeType = vImg ? vImg.mimeType : 'image/svg+xml';
         });
+        if (state.tutorial.fromChat) {
+          var lastVec = state.tutorial.steps[state.tutorial.steps.length - 1];
+          if (lastVec && lastVec.imageUrl) {
+            state.tutorial.referenceImage = lastVec.imageUrl;
+            renderHeaderInfo();
+          }
+        }
         el.regenNote.value = '';
         showToast('Dessin vectoriel affiné sur toutes les étapes !');
       } else {
@@ -882,6 +1312,7 @@
           imageModel: state.settings.imageModels[state.settings.provider],
           originalImage: state.tutorial.originalImage,
           previousStepImage: previousImage,
+          subject: state.tutorial.subject,
           stepPlan: step,
           stepIndex: idx,
           totalSteps: state.tutorial.steps.length,
@@ -897,6 +1328,10 @@
         step.imageUrl = imgResult.dataUrl;
         step.imageBase64 = imgResult.base64;
         step.imageMimeType = imgResult.mimeType;
+        if (state.tutorial.fromChat && idx === state.tutorial.steps.length - 1 && step.imageUrl) {
+          state.tutorial.referenceImage = step.imageUrl;
+          renderHeaderInfo();
+        }
         el.regenNote.value = '';
         showToast('Étape ' + (idx + 1) + ' régénérée !');
       }
@@ -1346,6 +1781,36 @@
     });
     el.regenStepBtn.addEventListener('click', regenerateCurrentStep);
 
+    // Onglets Photo / Chat IA
+    if (el.sourceTabPhoto) {
+      el.sourceTabPhoto.addEventListener('click', function () { setSourceTab('photo'); });
+    }
+    if (el.sourceTabChat) {
+      el.sourceTabChat.addEventListener('click', function () { setSourceTab('chat'); });
+    }
+    if (el.chatResetBtn) {
+      el.chatResetBtn.addEventListener('click', resetChat);
+    }
+    if (el.chatForm) {
+      el.chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sendChatMessage(el.chatInput ? el.chatInput.value : '');
+      });
+    }
+    if (el.chatInput) {
+      el.chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendChatMessage(el.chatInput.value);
+        }
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.chat-chip'), function (chip) {
+      chip.addEventListener('click', function () {
+        sendChatMessage(chip.dataset.prompt || chip.textContent || '');
+      });
+    });
+
     // Onglets de vue
     el.tabStep.addEventListener('click', function () { setViewMode('step'); });
     el.tabSheet.addEventListener('click', function () { setViewMode('sheet'); });
@@ -1376,6 +1841,47 @@
       applyOverlays();
     });
 
+    // Plein écran
+    if (el.openFullscreenBtn) {
+      el.openFullscreenBtn.addEventListener('click', openFullscreen);
+    }
+    if (el.closeFullscreenBtn) {
+      el.closeFullscreenBtn.addEventListener('click', closeFullscreen);
+    }
+    if (el.fsGridBtn) {
+      el.fsGridBtn.addEventListener('click', function () {
+        state.gridEnabled = !state.gridEnabled;
+        applyOverlays();
+      });
+    }
+    if (el.fsOverlayBtn) {
+      el.fsOverlayBtn.addEventListener('click', function () {
+        state.overlayEnabled = !state.overlayEnabled;
+        applyOverlays();
+      });
+    }
+    if (el.fsZoomBtn) {
+      el.fsZoomBtn.addEventListener('click', cycleFullscreenZoom);
+    }
+    if (el.fsPrevBtn) {
+      el.fsPrevBtn.addEventListener('click', function () {
+        if (state.currentStepIndex > 0) {
+          state.currentStepIndex--;
+          renderCurrentStep();
+          renderStepStrip();
+        }
+      });
+    }
+    if (el.fsNextBtn) {
+      el.fsNextBtn.addEventListener('click', function () {
+        if (state.tutorial && state.currentStepIndex < state.tutorial.steps.length - 1) {
+          state.currentStepIndex++;
+          renderCurrentStep();
+          renderStepStrip();
+        }
+      });
+    }
+
     // Navigation étapes
     el.prevStepBtn.addEventListener('click', function () {
       if (state.currentStepIndex > 0) {
@@ -1392,7 +1898,7 @@
       }
     });
 
-    // Swipe tactile sur la feuille de croquis
+    // Swipe tactile sur la feuille de croquis (normale & plein écran quand zoom 1x)
     var touchStartX = 0;
     var touchStartY = 0;
     el.sketchStage.addEventListener('touchstart', function (e) {
@@ -1418,15 +1924,50 @@
       }
     }, { passive: true });
 
+    if (el.fsStage) {
+      var fsTouchStartX = 0;
+      var fsTouchStartY = 0;
+      el.fsStage.addEventListener('touchstart', function (e) {
+        if (state.fsZoom !== 1) return;
+        if (e.touches && e.touches[0]) {
+          fsTouchStartX = e.touches[0].clientX;
+          fsTouchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      el.fsStage.addEventListener('touchend', function (e) {
+        if (state.fsZoom !== 1) return;
+        if (!e.changedTouches || !e.changedTouches[0] || !state.tutorial) return;
+        var dx = e.changedTouches[0].clientX - fsTouchStartX;
+        var dy = e.changedTouches[0].clientY - fsTouchStartY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && state.currentStepIndex < state.tutorial.steps.length - 1) {
+            state.currentStepIndex++;
+            renderCurrentStep();
+            renderStepStrip();
+          } else if (dx > 0 && state.currentStepIndex > 0) {
+            state.currentStepIndex--;
+            renderCurrentStep();
+            renderStepStrip();
+          }
+        }
+      }, { passive: true });
+    }
+
     // Clavier
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !el.apiModal.hidden) {
-        closeApiModal();
-        return;
+      if (e.key === 'Escape') {
+        if (state.fullscreenOpen) {
+          closeFullscreen();
+          return;
+        }
+        if (!el.apiModal.hidden) {
+          closeApiModal();
+          return;
+        }
       }
       var tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !el.apiModal.hidden) return;
-      if (state.viewMode !== 'step' || !state.tutorial) return;
+      if ((!state.fullscreenOpen && state.viewMode !== 'step') || !state.tutorial) return;
 
       if (e.key === 'ArrowLeft' && state.currentStepIndex > 0) {
         state.currentStepIndex--;

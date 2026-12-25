@@ -349,16 +349,36 @@
 
   /* ==================== Construction des prompts ==================== */
 
-  function buildPlanPrompt(numSteps, difficulty, highlightColor) {
+  function buildPlanPrompt(numSteps, difficulty, highlightColor, textPrompt, chatHistory, currentSubject) {
     var hl = getHighlightMeta(highlightColor);
     var levelText =
       difficulty === 'intermediate'
         ? 'intermédiaire (conserver des lignes fluides et un rendu détaillé propre)'
         : 'débutant (simplifier les détails superflus, traits clairs et faciles à recopier)';
 
-    return [
-      'Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.',
-      'Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.',
+    var isTextMode = Boolean(textPrompt && String(textPrompt).trim());
+    var introLines = [];
+    if (isTextMode) {
+      introLines.push('Tu es un professeur de dessin franco-belge chaleureux et expert en pédagogie visuelle.');
+      introLines.push('L’utilisateur te demande dans le chat de lui apprendre à dessiner : « ' + String(textPrompt).trim() + ' ».');
+      if (currentSubject) {
+        introLines.push('Sujet actuellement affiché : « ' + String(currentSubject).trim() + ' ». Si la demande ressemble à un ajustement (ex. ajouter un chapeau, simplifier, changer la pose), conserve le sujet en intégrant la modification. Sinon, crée le nouveau sujet demandé.');
+      }
+      if (Array.isArray(chatHistory) && chatHistory.length) {
+        var recent = chatHistory.slice(-6).map(function (m) {
+          return (m.role === 'user' ? 'Utilisateur : ' : 'Assistant : ') + String(m.text || '').trim();
+        }).join('\n');
+        introLines.push('');
+        introLines.push('Contexte récent du chat :\n' + recent);
+      }
+      introLines.push('');
+      introLines.push('Conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à le dessiner sur papier.');
+    } else {
+      introLines.push('Tu es un professeur de dessin franco-belge expert en pédagogie visuelle.');
+      introLines.push('Analyse cette photo/illustration et conçois un tutoriel progressif en EXACTEMENT ' + numSteps + ' étapes pour apprendre à la dessiner sur papier.');
+    }
+
+    return introLines.concat([
       'Niveau visé : ' + levelText + '.',
       'Couleur de surbrillance pour les nouveaux traits : ' + hl.labelFr + ' (' + hl.promptColor + ').',
       '',
@@ -373,6 +393,7 @@
       '  "subject": "Nom court du sujet en français",',
       '  "subjectCategory": "Personnage BD | Animal | Objet | Véhicule | Paysage | Plante",',
       '  "proportionTip": "Un conseil court et concret sur les proportions globales du sujet",',
+      '  "assistantReply": "Une phrase chaleureuse en français pour répondre à l’utilisateur dans le chat et présenter le dessin",',
       '  "steps": [',
       '    {',
       '      "stepNumber": 1,',
@@ -381,11 +402,11 @@
       '      "instruction": "Consigne claire en français (1 à 2 phrases) pour savoir quoi tracer",',
       '      "newElements": ["élément 1", "élément 2"],',
       '      "tip": "Astuce courte et encourageante pour débutant",',
-      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, referencing the exact pose and framing of the original image"',
+      '      "visualPrompt": "English concise description of ONLY the exact visual lines to draw/add in this step, keeping consistent pose and framing"',
       '    }',
       '  ]',
       '}'
-    ].join('\n');
+    ]).join('\n');
   }
 
   function buildStepImagePrompt(opts) {
@@ -395,6 +416,8 @@
     var difficulty = opts.difficulty || 'beginner';
     var hl = getHighlightMeta(opts.highlightColor);
     var extraNote = (opts.extraNote || '').trim();
+    var hasRef = Boolean(opts.originalImage && opts.originalImage.base64);
+    var subjectText = (opts.subject || '').trim();
 
     var styleLine =
       difficulty === 'intermediate'
@@ -404,14 +427,17 @@
     var rules = [
       'Pure solid white paper background (#FFFFFF).',
       'NO text, NO numbers, NO labels, NO arrows with words, NO panel border, NO frame, NO watermark.',
-      'Keep the EXACT same framing, camera angle, scale, pose, and object position as the reference image.',
+      hasRef
+        ? 'Keep the EXACT same framing, camera angle, scale, pose, and object position as the reference image.'
+        : 'Center the subject cleanly with generous white margins, consistent framing and proportions across every step.',
       styleLine
     ];
 
     var body = '';
     if (stepIndex === 0) {
       body =
-        'TASK: Create STEP 1 of ' + totalSteps + ' (construction shapes ONLY) based on the provided reference photo.\n' +
+        'TASK: Create STEP 1 of ' + totalSteps + ' (construction shapes ONLY)' +
+        (hasRef ? ' based on the provided reference photo.' : ' for drawing: ' + (subjectText || stepPlan.title) + '.') + '\n' +
         'Draw ONLY simple basic geometric construction shapes (circles, ovals, rounded rectangles, cylinders) and thin symmetry/center axis lines in ' + hl.promptColor + '.\n' +
         'Do NOT draw facial details, textures, shading, clothing folds, or final outlines.\n' +
         'Keep strokes light, clean, airy, and slightly dashed or thin like a pencil underdrawing.\n' +
@@ -419,8 +445,9 @@
     } else if (stepIndex === totalSteps - 1) {
       body =
         'TASK: Create the FINAL STEP (' + totalSteps + ' of ' + totalSteps + ') — clean finished ink line drawing.\n' +
-        'Image 1 is the original reference photo. Image 2 is the previous drawing step.\n' +
-        'Preserve the exact pose and proportions from Image 2 and match the subject of Image 1.\n' +
+        (hasRef
+          ? 'Image 1 is the original reference photo. Image 2 is the previous drawing step.\nPreserve the exact pose and proportions from Image 2 and match the subject of Image 1.\n'
+          : 'The attached image is the previous drawing step.\nPreserve the exact pose and proportions of the previous step for: ' + (subjectText || stepPlan.title) + '.\n') +
         'Draw the COMPLETE finished line art in crisp solid BLACK ink (#111111) only.\n' +
         'REMOVE ALL construction shapes, center axes, and red/blue highlight colors completely.\n' +
         'Pure black ink outlines on pure white paper, NO grey fills, NO color fills, NO photorealistic shading.\n' +
@@ -428,8 +455,9 @@
     } else {
       body =
         'TASK: Create STEP ' + (stepIndex + 1) + ' of ' + totalSteps + ' in a progressive step-by-step drawing tutorial.\n' +
-        'Image 1 is the original reference photo (for accurate shape and placement). Image 2 is the previous drawing step.\n' +
-        'EXACTLY preserve every line already drawn in Image 2 at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n' +
+        (hasRef
+          ? 'Image 1 is the original reference photo (for accurate shape and placement). Image 2 is the previous drawing step.\nEXACTLY preserve every line already drawn in Image 2 at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n'
+          : 'The attached image is the previous drawing step for: ' + (subjectText || stepPlan.title) + '.\nEXACTLY preserve every line already drawn in the previous step at the exact same position and scale, converting previous drawn lines to clean neutral DARK GREY (#4B5563) and fading any early geometric construction guides to VERY PALE GREY (#D1D5DB).\n') +
         'Then ADD ONLY the NEW lines for this step drawn in ' + hl.promptColor + ' with clear medium line weight so the learner immediately sees what to draw next:\n' +
         (stepPlan.visualPrompt || stepPlan.instruction) + '\n' +
         'Do NOT add future details that belong to later steps. Do NOT color or shade the drawing.';
@@ -474,6 +502,7 @@
       subject: String(raw.subject || 'Mon sujet').trim(),
       subjectCategory: String(raw.subjectCategory || 'Dessin').trim(),
       proportionTip: String(raw.proportionTip || 'Compare la taille de la tête ou de l’élément principal avec le reste du dessin.').trim(),
+      assistantReply: String(raw.assistantReply || '').trim(),
       steps: steps
     };
   }
@@ -581,8 +610,16 @@
     var visionModel = (opts.visionModel || PROVIDERS[provider].defaultVisionModel).trim();
     var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
     var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1200;
+    var hasImage = Boolean(opts.imageBase64);
 
-    var prompt = buildPlanPrompt(numSteps, difficulty, highlightColor);
+    var prompt = buildPlanPrompt(
+      numSteps,
+      difficulty,
+      highlightColor,
+      opts.textPrompt || '',
+      opts.chatHistory || [],
+      opts.currentSubject || ''
+    );
     var models = provider === 'gemini'
       ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
       : [visionModel];
@@ -598,6 +635,15 @@
         var textOutput = '';
 
         if (provider === 'gemini') {
+          var gPartsReq = [{ text: prompt }];
+          if (hasImage) {
+            gPartsReq.push({
+              inline_data: {
+                mime_type: opts.mimeType || 'image/jpeg',
+                data: opts.imageBase64
+              }
+            });
+          }
           var gUrl =
             'https://generativelanguage.googleapis.com/v1beta/models/' +
             encodeURIComponent(model) +
@@ -612,19 +658,7 @@
               },
               signal: opts.signal,
               body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: prompt },
-                      {
-                        inline_data: {
-                          mime_type: opts.mimeType || 'image/jpeg',
-                          data: opts.imageBase64
-                        }
-                      }
-                    ]
-                  }
-                ],
+                contents: [{ parts: gPartsReq }],
                 generationConfig: {
                   responseMimeType: 'application/json'
                 }
@@ -651,6 +685,17 @@
           var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
           textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
         } else {
+          var oContent = hasImage
+            ? [
+                { type: 'text', text: prompt },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
+                  }
+                }
+              ]
+            : prompt;
           res = await doFetch(
             'https://api.openai.com/v1/chat/completions',
             {
@@ -663,20 +708,7 @@
               body: JSON.stringify({
                 model: model,
                 response_format: { type: 'json_object' },
-                messages: [
-                  {
-                    role: 'user',
-                    content: [
-                      { type: 'text', text: prompt },
-                      {
-                        type: 'image_url',
-                        image_url: {
-                          url: 'data:' + (opts.mimeType || 'image/jpeg') + ';base64,' + opts.imageBase64
-                        }
-                      }
-                    ]
-                  }
-                ]
+                messages: [{ role: 'user', content: oContent }]
               })
             },
             provider
@@ -707,8 +739,8 @@
     var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1800;
 
     var prompt = buildStepImagePrompt(opts);
-    var original = opts.originalImage;
-    var previous = opts.previousStepImage || null;
+    var original = opts.originalImage && opts.originalImage.base64 ? opts.originalImage : null;
+    var previous = opts.previousStepImage && opts.previousStepImage.base64 ? opts.previousStepImage : null;
     var models = provider === 'gemini'
       ? buildModelCandidates(imageModel, ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image-preview', 'gemini-nano-banana-3'])
       : [imageModel];
@@ -723,16 +755,16 @@
         var data;
 
         if (provider === 'gemini') {
-          var parts = [
-            { text: prompt },
-            {
+          var parts = [{ text: prompt }];
+          if (original) {
+            parts.push({
               inline_data: {
                 mime_type: original.mimeType || 'image/jpeg',
                 data: original.base64
               }
-            }
-          ];
-          if (previous && previous.base64) {
+            });
+          }
+          if (previous) {
             parts.push({
               inline_data: {
                 mime_type: previous.mimeType || 'image/png',
@@ -781,36 +813,58 @@
           return extractGeminiImage(data);
         }
 
-        // OpenAI Images Edits (multipart/form-data, image[], sans response_format)
-        var formData = new FormData();
-        formData.append('model', model);
-        formData.append('prompt', prompt);
-        formData.append('size', '1024x1024');
-        formData.append(
-          'image[]',
-          base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
-          'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
-        );
-        if (previous && previous.base64) {
-          formData.append(
-            'image[]',
-            base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
-            'previous_step.png'
+        // OpenAI : texte seul -> /v1/images/generations ; sinon -> /v1/images/edits (FormData)
+        if (!original && !previous) {
+          res = await doFetch(
+            'https://api.openai.com/v1/images/generations',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer ' + apiKey
+              },
+              signal: opts.signal,
+              body: JSON.stringify({
+                model: model,
+                prompt: prompt,
+                size: '1024x1024'
+              })
+            },
+            provider
+          );
+        } else {
+          var formData = new FormData();
+          formData.append('model', model);
+          formData.append('prompt', prompt);
+          formData.append('size', '1024x1024');
+          if (original) {
+            formData.append(
+              'image[]',
+              base64ToBlob(original.base64, original.mimeType || 'image/jpeg'),
+              'reference.' + ((original.mimeType || '').indexOf('png') !== -1 ? 'png' : 'jpg')
+            );
+          }
+          if (previous) {
+            formData.append(
+              'image[]',
+              base64ToBlob(previous.base64, previous.mimeType || 'image/png'),
+              'previous_step.png'
+            );
+          }
+
+          res = await doFetch(
+            'https://api.openai.com/v1/images/edits',
+            {
+              method: 'POST',
+              headers: {
+                Authorization: 'Bearer ' + apiKey
+              },
+              signal: opts.signal,
+              body: formData
+            },
+            provider
           );
         }
-
-        res = await doFetch(
-          'https://api.openai.com/v1/images/edits',
-          {
-            method: 'POST',
-            headers: {
-              Authorization: 'Bearer ' + apiKey
-            },
-            signal: opts.signal,
-            body: formData
-          },
-          provider
-        );
         data = await safeJson(res);
         if (!res.ok) {
           throw new Error(formatApiError(provider, res.status, data, 'Échec de génération de l’étape ' + (opts.stepIndex + 1)));
@@ -977,7 +1031,7 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  function buildVectorLayersPrompt(plan, difficulty, extraNote) {
+  function buildVectorLayersPrompt(plan, difficulty, extraNote, textPrompt, hasRef, previousLayers) {
     var stepsDesc = (plan.steps || []).map(function (s, idx) {
       return (
         'Étape ' + (idx + 1) + ' (phase="' + s.phase + '", titre="' + s.title + '") : ' +
@@ -991,9 +1045,13 @@
         ? 'Des courbes fluides, précises et bien proportionnées avec des détails propres.'
         : 'Un style livre d’apprentissage du dessin / bande dessinée claire : formes simples, rondes et faciles à recopier pour un débutant.';
 
+    var sourceLine = hasRef
+      ? 'À partir de cette photo et du plan ci-dessous, dessine le sujet « ' + (plan.subject || 'Dessin') + ' » en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.'
+      : 'À partir de la demande du chat (' + (textPrompt ? '« ' + String(textPrompt).trim() + ' » — ' : '') + 'sujet « ' + (plan.subject || 'Dessin') + ' ») et du plan ci-dessous, dessine-le en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.';
+
     var lines = [
       'Tu es un illustrateur vectoriel expert en dessin pédagogique franco-belge.',
-      'À partir de cette photo et du plan ci-dessous, dessine le sujet « ' + (plan.subject || 'Dessin') + ' » en EXACTEMENT ' + plan.steps.length + ' calques SVG superposables.',
+      sourceLine,
       'Style : ' + styleNote,
       '',
       'PLAN DES ÉTAPES :',
@@ -1001,7 +1059,7 @@
       '',
       'RÈGLES TECHNIQUES STRICTES :',
       '1. Système de coordonnées UNIQUE pour tous les calques : viewBox="0 0 600 600".',
-      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires visibles sur la photo.',
+      '2. Centre le sujet en grand dans la zone x: 70..530, y: 50..550 en respectant fidèlement la silhouette, la pose, les proportions et les accessoires' + (hasRef ? ' visibles sur la photo.' : ' demandés.'),
       '3. Utilise UNIQUEMENT ces balises géométriques : <path>, <circle>, <ellipse>, <rect>, <line>, <polyline>, <polygon>.',
       '4. N’utilise JAMAIS de balises text, image, style, script, defs, ni d’attributs de couleur (stroke/fill). L’application applique automatiquement les couleurs et épaisseurs de chaque calque !',
       '5. Pour un tout petit élément plein (pupille, bouton rond, nez/truffe noire), ajoute simplement data-solid="true" sur la balise.',
@@ -1020,6 +1078,14 @@
       '}'
     ];
 
+    if (Array.isArray(previousLayers) && previousLayers.length && extraNote && extraNote.trim()) {
+      var prevSummary = previousLayers.map(function (l, i) {
+        return 'Calque ' + (i + 1) + ' : ' + String(l || '').slice(0, 600);
+      }).join('\n');
+      lines.push('');
+      lines.push('CALQUES PRÉCÉDENTS (à ajuster en gardant la cohérence des positions) :\n' + prevSummary);
+    }
+
     if (extraNote && extraNote.trim()) {
       lines.push('');
       lines.push('AJUSTEMENT DEMANDÉ PAR L’UTILISATEUR : ' + extraNote.trim());
@@ -1036,12 +1102,20 @@
     var difficulty = opts.difficulty || 'beginner';
     var onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : function () {};
     var retryDelayMs = typeof opts.retryDelayMs === 'number' ? opts.retryDelayMs : 1200;
+    var hasRef = Boolean(opts.originalImage && opts.originalImage.base64);
 
     if (!plan || !Array.isArray(plan.steps) || !plan.steps.length) {
       throw new Error('Plan de dessin manquant pour générer les calques vectoriels.');
     }
 
-    var prompt = buildVectorLayersPrompt(plan, difficulty, opts.extraNote || '');
+    var prompt = buildVectorLayersPrompt(
+      plan,
+      difficulty,
+      opts.extraNote || '',
+      opts.textPrompt || '',
+      hasRef,
+      opts.previousLayers || null
+    );
     var models = provider === 'gemini'
       ? buildModelCandidates(visionModel, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'])
       : [visionModel];
@@ -1057,6 +1131,15 @@
         var textOutput = '';
 
         if (provider === 'gemini') {
+          var gReqParts = [{ text: prompt }];
+          if (hasRef) {
+            gReqParts.push({
+              inline_data: {
+                mime_type: opts.originalImage.mimeType || 'image/jpeg',
+                data: opts.originalImage.base64
+              }
+            });
+          }
           var gUrl =
             'https://generativelanguage.googleapis.com/v1beta/models/' +
             encodeURIComponent(model) +
@@ -1071,19 +1154,7 @@
               },
               signal: opts.signal,
               body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: prompt },
-                      {
-                        inline_data: {
-                          mime_type: opts.originalImage.mimeType || 'image/jpeg',
-                          data: opts.originalImage.base64
-                        }
-                      }
-                    ]
-                  }
-                ],
+                contents: [{ parts: gReqParts }],
                 generationConfig: {
                   responseMimeType: 'application/json'
                 }
@@ -1110,6 +1181,17 @@
           var gParts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
           textOutput = gParts.map(function (p) { return p.text || ''; }).join('\n');
         } else {
+          var oMsgContent = hasRef
+            ? [
+                { type: 'text', text: prompt },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: 'data:' + (opts.originalImage.mimeType || 'image/jpeg') + ';base64,' + opts.originalImage.base64
+                  }
+                }
+              ]
+            : prompt;
           res = await doFetch(
             'https://api.openai.com/v1/chat/completions',
             {
@@ -1122,20 +1204,7 @@
               body: JSON.stringify({
                 model: model,
                 response_format: { type: 'json_object' },
-                messages: [
-                  {
-                    role: 'user',
-                    content: [
-                      { type: 'text', text: prompt },
-                      {
-                        type: 'image_url',
-                        image_url: {
-                          url: 'data:' + (opts.originalImage.mimeType || 'image/jpeg') + ';base64,' + opts.originalImage.base64
-                        }
-                      }
-                    ]
-                  }
-                ]
+                messages: [{ role: 'user', content: oMsgContent }]
               })
             },
             provider
